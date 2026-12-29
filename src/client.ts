@@ -14,7 +14,7 @@ import {
   type SessionsRevokeAllRequest,
   SessionResumeResult,
   type SessionResumeRequest,
-} from "./layer-13.js";
+} from "./layer-14.js";
 import { endpoint, serverKey } from "./defaults.js";
 import { Events, type ValtyEvents } from "./events.js";
 import { type Method, type Input, normalize } from "./normalize.js";

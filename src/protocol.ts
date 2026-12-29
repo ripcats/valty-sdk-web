@@ -1,15 +1,15 @@
 /** Browser package entry point. The core and the Layer codec have separate WASM modules. */
 import { initValtyProtocol as initCore, registerErrorNames, protocolLimits } from "./core.js";
 import initLayer, { encode_request, decode_payload } from "./valty_layer_wasm.js";
-import * as L from "./layer-13.js";
+import * as L from "./layer-14.js";
 export * from "./core.js";
-export * from "./layer-13.js";
+export * from "./layer-14.js";
 
 registerErrorNames(L.ErrorCode);
 
 export async function initValtyProtocol(coreUrl?: RequestInfo | URL, layerUrl?: RequestInfo | URL) {
   await Promise.all([initCore(coreUrl), initLayer({ module_or_path: layerUrl })]);
-  if (protocolLimits.layerVersion() !== 13) throw new Error("Expected Layer 13");
+  if (protocolLimits.layerVersion() !== 14) throw new Error("Expected Layer 14");
 }
 
 import type { Requests, Responses } from "./methods.js";
@@ -51,7 +51,26 @@ function privacy(value: { phone: keyof typeof L.PrivacyVisibility; discover_by_p
   return { phone: L.PrivacyVisibility[value.phone], discover_by_phone: L.PrivacyVisibility[value.discover_by_phone] };
 }
 
+type WireUser = Omit<L.User, "kind" | "status" | "warning"> & {
+  kind: keyof typeof L.AccountKind;
+  status: keyof typeof L.AccountStatus;
+  warning?: keyof typeof L.AccountWarning;
+};
+
+function profile(value: WireUser): L.User {
+  return {
+    ...value,
+    kind: L.AccountKind[value.kind],
+    status: L.AccountStatus[value.status],
+    warning: value.warning == null ? undefined : L.AccountWarning[value.warning],
+  };
+}
+
 function update(value: { revision: bigint; timestamp: bigint; event: Record<string, object> }): L.Update {
+  if ("ProfileUpdated" in value.event) {
+    const { user } = value.event.ProfileUpdated as { user: WireUser };
+    return { ...value, event: { kind: "ProfileUpdated", user: profile(user) } };
+  }
   if ("PrivacyUpdated" in value.event) {
     const { settings } = value.event.PrivacyUpdated as { settings: Parameters<typeof privacy>[0] };
     return { ...value, event: { kind: "PrivacyUpdated", settings: privacy(settings) } };
@@ -62,6 +81,10 @@ function update(value: { revision: bigint; timestamp: bigint; event: Record<stri
 export function decodePayload<M extends keyof Payloads>(method: M, data: Uint8Array): Payloads[M] {
   let value = decode_payload(method, data);
   switch (method) {
+    case "user.get":
+    case "user.getMe":
+    case "user.resolvePhone":
+    case "user.updateMe": value = profile(value); break;
     case "account.getPrivacy": value = privacy(value); break;
     case "sync.update": value = update(value); break;
     case "sync.getDifference":

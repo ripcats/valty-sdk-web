@@ -1,4 +1,4 @@
-import type { SyncDifference, Update, User } from "./layer-13.js";
+import type { SyncDifference, Update, User } from "./layer-14.js";
 import type { Snapshot } from "./storage.js";
 import { ValtyProtocolError } from "./errors.js";
 

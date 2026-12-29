@@ -1,8 +1,8 @@
 # Valty Web SDK
 
-**English** · [Русский](./README.ru.md)
+**English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **1.0.0** · Layer 13 · TypeScript · WebAssembly
+`@valty-sdk/web` · **1.1.0** · Layer 14 · TypeScript · WebAssembly
 
 Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 18 RPCs are typed. The package has no runtime dependencies.
 
@@ -218,9 +218,16 @@ const wasm = {
 };
 ```
 
+
+## Profiles in Layer 14
+
+Use `kind` for User, Bot or Service and `status` for Available, Frozen or Deleted. Show the badge when `user.verified === true`. Deleted accounts display as Deleted account without a surname, phone or badges.
+
+Compare `user.warning === AccountWarning.Scam` or `user.warning === AccountWarning.Fake` explicitly. A truthiness check misses Scam because its value is 0. Replace the whole profile on ProfileUpdated.
+
 ## Build and test
 
-Use Node.js 24 and npm. The TypeScript client builds independently using the two precompiled WASM modules and their bindings from the published 1.0.0 package.
+Use Node.js 24 and npm. The TypeScript client builds independently using the two precompiled WASM modules and their bindings from the published 1.1.0 package.
 
 ```sh
 npm ci

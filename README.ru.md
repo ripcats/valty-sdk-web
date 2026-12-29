@@ -1,8 +1,8 @@
 # Valty Web SDK
 
-[English](./README.md) · **Русский**
+[English](https://www.npmjs.com/package/@valty-sdk/web) · **Русский**
 
-`@valty-sdk/web` · **1.0.0** · Layer 13 · TypeScript · WebAssembly
+`@valty-sdk/web` · **1.1.0** · Layer 14 · TypeScript · WebAssembly
 
 Браузерный клиент Valty с отдельным соединением для каждого аккаунта. SDK устанавливает защищённое соединение, отправляет запросы, восстанавливает вход и применяет обновления по порядку. Все 18 RPC типизированы. Пакет не требует дополнительных библиотек во время работы.
 
@@ -218,9 +218,16 @@ const wasm = {
 };
 ```
 
+
+## Профиль в Layer 14
+
+Поле `kind` различает User, Bot и Service. Поле `status` принимает Available, Frozen или Deleted. Показывайте галочку при `user.verified === true`. У Deleted отображается Deleted account без фамилии, номера и меток.
+
+Проверяйте `user.warning === AccountWarning.Scam` или `user.warning === AccountWarning.Fake`. Проверка на истинность пропустит Scam со значением 0. При ProfileUpdated заменяйте профиль целиком.
+
 ## Сборка и тестирование
 
-Используйте Node.js 24 и npm. Для сборки TypeScript-клиента достаточно файлов этого репозитория. Два готовых WASM-модуля и их JS-обёртки взяты из опубликованного пакета 1.0.0.
+Используйте Node.js 24 и npm. Для сборки TypeScript-клиента достаточно файлов этого репозитория. Два готовых WASM-модуля и их JS-обёртки взяты из опубликованного пакета 1.1.0.
 
 ```sh
 npm ci

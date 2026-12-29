@@ -1,6 +1,6 @@
-// Generated from layer-13.typ by scripts/generate.mjs
-// SHA256 18dcf4ed91379c5b2258dc74e2c6aaf10f2c83b6877dd343bb3f0fdc66178ff1
-import type * as L from "./layer-13.js";
+// Generated from layer-14.typ by scripts/generate.mjs
+// SHA256 6759223b9fb6476e148f921c5992d8e3a7de581f989e5bc01711c9ffad75d985
+import type * as L from "./layer-14.js";
 export type Requests = {
   "system.ping": L.SystemPingRequest;
   "auth.sendCode": L.AuthSendCodeRequest;

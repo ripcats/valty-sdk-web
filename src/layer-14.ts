@@ -1,5 +1,5 @@
-// Generated from layer-13.typ by scripts/generate.mjs
-// SHA256 18dcf4ed91379c5b2258dc74e2c6aaf10f2c83b6877dd343bb3f0fdc66178ff1
+// Generated from layer-14.typ by scripts/generate.mjs
+// SHA256 6759223b9fb6476e148f921c5992d8e3a7de581f989e5bc01711c9ffad75d985
 export interface AuthSendCodeRequest {
   phone: string;
 }
@@ -33,8 +33,29 @@ export interface AuthSession {
   sealed_session: Uint8Array;
 }
 
+export enum AccountKind {
+  User = 0,
+  Bot = 1,
+  Service = 2,
+}
+
+export enum AccountStatus {
+  Available = 0,
+  Frozen = 1,
+  Deleted = 2,
+}
+
+export enum AccountWarning {
+  Scam = 0,
+  Fake = 1,
+}
+
 export interface User {
   user_id: number;
+  kind: AccountKind;
+  status: AccountStatus;
+  verified?: boolean | undefined;
+  warning?: AccountWarning | undefined;
   first_name: string;
   last_name?: string | undefined;
   phone?: string | undefined;

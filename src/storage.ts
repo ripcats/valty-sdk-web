@@ -1,4 +1,4 @@
-import type { AuthSession, User } from "./layer-13.js";
+import type { AuthSession, User } from "./layer-14.js";
 import { ValtyStorageError } from "./errors.js";
 
 /** A key contains a single, complete session checkpoint. */
@@ -104,7 +104,12 @@ function decode(raw: string): Checkpoint {
     typeof revision !== "string" ||
     !/^\d{1,20}$/.test(revision) ||
     BigInt(revision) > 0xffffffffffffffffn ||
+    // Older layers have no account metadata. Keep credentials, refresh the snapshot.
     user?.user_id !== userId ||
+    ![0, 1, 2].includes(user.kind) ||
+    ![0, 1, 2].includes(user.status) ||
+    (user.warning !== undefined && ![0, 1].includes(user.warning)) ||
+    (user.verified !== undefined && user.verified !== true) ||
     typeof user.first_name !== "string"
   )
     return { session };

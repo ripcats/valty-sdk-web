@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 const app = { id: 6, hash: "B".repeat(44), version: "1.0" };
 test("RPC surface follows the schema", () => {
   const c = new ValtyClient({ app });
-  const schema = readFileSync("schemas/layer-13.typ", "utf8");
+  const schema = readFileSync("schemas/layer-14.typ", "utf8");
   assert.deepEqual(
     methods,
     [...schema.matchAll(/^\s*(\w+\.\w+):/gm)].map((m) => m[1]),
@@ -83,7 +83,7 @@ test("reject malformed inputs before encoding", () => {
   ])
     assert.throws(() => normalize(method, input), ValtyValidationError);
 });
-const user = { user_id: 100000, first_name: "A" };
+const user = { kind: 0, status: 0, user_id: 100000, first_name: "A" };
 const session = {
   user_id: 100000,
   session_id: new Uint8Array(16),
@@ -205,4 +205,41 @@ test("closed client discards delayed sync results", async () => {
   const ready = s.start(snapshot);
   s.stop();
   await ready;
+});
+
+test("Layer 13 cache keeps credentials but reboots profile and cursor", async () => {
+  const store = new MemoryStorage();
+  const vault = new Vault(store, "old");
+  await vault.save({
+    session,
+    snapshot: { revision: 88n, user: { user_id: 100000, first_name: "old" } },
+  });
+  assert.deepEqual(await vault.load(), { session });
+  await vault.save({
+    session,
+    snapshot: { revision: 89n, user: { ...user, warning: 0 } },
+  });
+  assert.equal((await vault.load()).snapshot.user.warning, 0);
+});
+
+test("Rust User payloads preserve Scam=0, Fake and the service badge", async () => {
+  const { initValtyProtocol, decodePayload, AccountKind, AccountStatus, AccountWarning } =
+    await import("@valty-sdk/web/core");
+  const wasm = name => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
+  await initValtyProtocol(wasm("protocol"), wasm("layer"));
+  // Layer 14 fixtures encoded by the server's TypikonCodec.
+  const fixtures = [
+    ["5bb44d2e62b4362ca086010002000000000000000000000000000000000100000000000000000556616c74790000", AccountWarning.Scam],
+    ["5bb44d2e62b4362ca086010002000000000000000000000000000000000101000000000000000556616c74790000", AccountWarning.Fake],
+    ["5bb44d2e62b4362ca0860100020000000000000000000000000000000101000556616c74790000", undefined],
+  ];
+  for (const [hex, warning] of fixtures) {
+    for (const method of ["user.get", "user.getMe", "user.updateMe", "user.resolvePhone"]) {
+      const user = decodePayload(method, Buffer.from(hex, "hex"));
+      assert.equal(user.kind, AccountKind.Service);
+      assert.equal(user.status, AccountStatus.Available);
+      assert.equal(user.warning, warning);
+      assert.equal(user.verified, warning === undefined ? true : undefined);
+    }
+  }
 });

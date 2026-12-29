@@ -20,3 +20,6 @@ client.user.getMe({});
 client.account.setPrivacy({ changes: [{ kind: "Other", value: 0 }] });
 // @ts-expect-error No bulk lookup.
 client.user.getMany([]);
+
+// @ts-expect-error Verification is server-controlled.
+client.user.updateMe({first_name: "A", verified:true});

@@ -1,4 +1,4 @@
-#[version(13)]
+#[version(14)]
 
 #[cid(2de5ee7f92e64fcc)]
 struct AuthSendCodeRequest {
@@ -40,9 +40,30 @@ struct AuthSession {
     sealed_session: Vec<u8> #[exact_len(49)]
 }
 
-#[cid(9e3ed343e6086731)]
+enum AccountKind {
+    User = 0,
+    Bot = 1,
+    Service = 2
+}
+
+enum AccountStatus {
+    Available = 0,
+    Frozen = 1,
+    Deleted = 2
+}
+
+enum AccountWarning {
+    Scam = 0,
+    Fake = 1
+}
+
+#[cid(5bb44d2e62b4362c)]
 struct User {
     user_id: u32,
+    kind: AccountKind,
+    status: AccountStatus,
+    verified: Optional<bool>,
+    warning: Optional<AccountWarning>,
     first_name: String,
     last_name: Optional<String>,
     phone: Optional<String>
