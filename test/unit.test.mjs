@@ -1,0 +1,208 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import "fake-indexeddb/auto";
+import {
+  ValtyClient,
+  ValtyProtocolError,
+  ValtyValidationError,
+  ValtyStorageError,
+  IndexedDBStorage,
+  MemoryStorage,
+  utils,
+} from "../dist/index.js";
+import { Vault } from "../dist/storage.js";
+import { normalize } from "../dist/normalize.js";
+import { Synchronizer } from "../dist/sync.js";
+import { Events } from "../dist/events.js";
+import { methods } from "../dist/methods.js";
+import { readFileSync } from "node:fs";
+const app = { id: 6, hash: "B".repeat(44), version: "1.0" };
+test("RPC surface follows the schema", () => {
+  const c = new ValtyClient({ app });
+  const schema = readFileSync("schemas/layer-13.typ", "utf8");
+  assert.deepEqual(
+    methods,
+    [...schema.matchAll(/^\s*(\w+\.\w+):/gm)].map((m) => m[1]),
+  );
+  for (const method of methods) {
+    const [group, name] = method.split(".");
+    assert.equal(typeof c[group][name], "function");
+  }
+  assert.throws(
+    () => new ValtyClient({ app, url: "ws://localhost" }),
+    ValtyValidationError,
+  );
+  assert.throws(
+    () => new ValtyClient({ app, url: "wss://example.org" }),
+    ValtyValidationError,
+  );
+});
+test("reject malformed inputs before encoding", () => {
+  for (const phone of [
+    "+7 (999) 123-45-67",
+    "  +7\u00a0999 123 45 67  ",
+    "79991234567",
+  ])
+    assert.equal(utils.normalizePhone(phone), "79991234567");
+  for (const bad of [
+    "0",
+    "01234",
+    "+7 abc",
+    "7+77",
+    "++234",
+    "+7(23",
+    "1e6",
+    "１２３",
+    "1/2",
+    "1234567890123456",
+    null,
+    123,
+  ])
+    assert.equal(utils.isValidPhone(bad), false);
+  assert.equal(utils.normalizeCode(" 01 234 "), "01234");
+  assert.throws(() => utils.normalizeCode("12A34"), ValtyValidationError);
+  assert.deepEqual(normalize("user.get", "100001"), { user_id: 100001 });
+  assert.deepEqual(
+    normalize("user.updateMe", { first_name: "  Alex ", last_name: " " }),
+    { first_name: "Alex", last_name: undefined },
+  );
+  for (const [method, input] of [
+    ["user.get", "1e5"],
+    ["user.get", 2 ** 32],
+    ["user.updateMe", { first_name: "Я".repeat(65) }],
+    ["account.setSessionTTL", -1],
+    ["account.setPrivacy", { changes: [] }],
+    [
+      "account.setPrivacy",
+      { changes: Array(2).fill({ kind: "Phone", value: 0 }) },
+    ],
+    ["sync.getDifference", { revision: -1n }],
+    ["sessions.revokeAll", {}],
+    ["sessions.revoke", { session_id: new Uint8Array(15) }],
+    ["session.resume", {}],
+  ])
+    assert.throws(() => normalize(method, input), ValtyValidationError);
+});
+const user = { user_id: 100000, first_name: "A" };
+const session = {
+  user_id: 100000,
+  session_id: new Uint8Array(16),
+  sealed_session: new Uint8Array(49),
+};
+const snapshot = { user, revision: 9007199254740993n };
+test("atomic storage, ordered clears and corrupt data", async () => {
+  for (const storage of [new MemoryStorage(), new IndexedDBStorage()]) {
+    const a = new Vault(storage, "one");
+    const b = new Vault(storage, "two");
+    await a.save({ session, snapshot });
+    assert.deepEqual(await a.load(), { session, snapshot });
+    assert.equal(await b.load(), undefined);
+    await Promise.all([a.save({ session }), a.clear()]);
+    assert.equal(await a.load(), undefined);
+    await storage.set("one", "not JSON");
+    assert.equal(await a.load(), undefined);
+    assert.equal(await storage.get("one"), null);
+  }
+  const broken = new Vault(
+    {
+      get: () => {
+        throw Error("denied");
+      },
+    },
+    "no",
+  );
+  await assert.rejects(broken.load(), ValtyStorageError);
+});
+test("subscription cleanup and handler isolation", async () => {
+  const events = new Events();
+  let n = 0,
+    errors = 0;
+  events.on("error", () => errors++);
+  events.on("authorized", () => {
+    throw Error("user handler");
+  });
+  events.on("authorized", async () => {
+    throw Error("async handler");
+  });
+  const off = events.on("authorized", () => n++);
+  events.emit("authorized", undefined);
+  off();
+  events.emit("authorized", undefined);
+  await Promise.resolve();
+  assert.equal(n, 1);
+  assert.equal(errors, 4);
+});
+const event = (revision) => ({
+  revision,
+  timestamp: 1n,
+  event: {
+    kind: "ProfileUpdated",
+    user: { ...user, first_name: String(revision) },
+  },
+});
+function io(overrides) {
+  return {
+    state: async () => 2n,
+    me: async () => user,
+    difference: async () => ({ kind: "Current" }),
+    persist: async () => {},
+    reset: () => {},
+    deliver: () => {},
+    failed: assert.fail,
+    ...overrides,
+  };
+}
+test("reset, pagination, buffered duplicates and atomic cursor", async () => {
+  let reset = 0;
+  const applied = [],
+    saved = [];
+  const s = new Synchronizer(
+    io({
+      difference: async (revision) =>
+        revision === 10n
+          ? { kind: "Reset" }
+          : {
+              kind: "Changes",
+              updates: [event(revision + 1n)],
+              has_more: revision === 2n,
+            },
+      reset: () => reset++,
+      persist: async (s) => saved.push(s.revision),
+      deliver: (u) => applied.push(u.revision),
+    }),
+  );
+  s.push(event(5n));
+  s.push(event(4n));
+  s.push(event(3n));
+  await s.start({ revision: 10n, user });
+  assert.deepEqual(saved, [2n, 3n, 4n, 5n]);
+  assert.deepEqual(applied, [3n, 4n, 5n]);
+  assert.equal(reset, 1);
+  assert.equal(s.user.first_name, "5");
+});
+test("a gap initiates one catch-up, impossible history stops", async () => {
+  let reads = 0;
+  const s = new Synchronizer(
+    io({
+      difference: async () =>
+        ++reads === 1
+          ? { kind: "Current" }
+          : { kind: "Changes", updates: [event(3n)], has_more: false },
+    }),
+  );
+  s.push(event(4n));
+  await s.start();
+  assert.equal(reads, 2);
+  assert.equal(s.revision, 4n);
+  const broken = new Synchronizer(io({}));
+  broken.push(event(7n));
+  await assert.rejects(broken.start(), ValtyProtocolError);
+});
+test("closed client discards delayed sync results", async () => {
+  const s = new Synchronizer(
+    io({ deliver: assert.fail, persist: assert.fail }),
+  );
+  const ready = s.start(snapshot);
+  s.stop();
+  await ready;
+});

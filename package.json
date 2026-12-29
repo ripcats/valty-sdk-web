@@ -1,0 +1,44 @@
+{
+  "name": "@valty-sdk/web",
+  "version": "1.0.0",
+  "description": "Valty Web SDK — typed browser client for Valty",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/protocol.d.ts",
+      "import": "./dist/protocol.js"
+    },
+    "./*.wasm": "./dist/*.wasm"
+  },
+  "files": [
+    "dist",
+    "README.ru.md",
+    "HANDOFF.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && tsc --noEmit --strict --module nodenext --target es2022 --lib esnext,dom test/types.ts && node --test test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.9",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ripcats/valty-sdk-web.git"
+  },
+  "homepage": "https://github.com/ripcats/valty-sdk-web#readme"
+}

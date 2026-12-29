@@ -1,0 +1,231 @@
+# Valty Web SDK
+
+[English](./README.md) · **Русский**
+
+`@valty-sdk/web` · **1.0.0** · Layer 13 · TypeScript · WebAssembly
+
+Браузерный клиент Valty с отдельным соединением для каждого аккаунта. SDK устанавливает защищённое соединение, отправляет запросы, восстанавливает вход и применяет обновления по порядку. Все 18 RPC типизированы. Пакет не требует дополнительных библиотек во время работы.
+
+[Быстрый старт](#start) · [Вход](#auth) · [Хранение](#storage) · [Методы](#rpc) · [События](#events) · [Низкий уровень](#raw) · [Ошибки](#errors)
+
+<a id="start"></a>
+## Быстрый старт
+
+```sh
+npm install @valty-sdk/web
+```
+
+Нужен браузер с поддержкой ES-модулей, WebAssembly и WebSocket. Открывайте приложение по **HTTPS**. Передайте числовой ID и хэш Base64URL, выданные вашему приложению. В поле version укажите версию своего клиента.
+
+```ts
+import { ValtyClient } from "@valty-sdk/web";
+
+export async function connectAccount(id: number, hash: string) {
+  const client = new ValtyClient({
+    app: { id, hash, version: "1.0.0" },
+    storage: "indexedDB",
+    namespace: "account-1",
+  });
+
+  client.on("sessions.revoked", () => console.info("Session ended"));
+  client.on("error", (error) => console.error(error));
+  await client.connect();
+
+  if (client.authorized) {
+    const me = await client.user.getMe();
+    console.log(me.first_name);
+  }
+
+  return client;
+}
+```
+
+Создайте клиент один раз для каждого аккаунта через `const client = await connectAccount(appId, appHash)`. Дальше в примерах используется этот экземпляр. **Connected** означает, что соединение установлено. **Authorized** означает, что сервер принял сессию. При первом запуске браузер может подключиться до входа пользователя.
+
+Проверить соединение до входа можно через ping.
+
+```ts
+const pong = await client.system.ping({ data: Uint8Array.of(1, 2, 3) });
+console.log(pong.server_ts);
+```
+
+<a id="auth"></a>
+
+## Вход и регистрация
+
+Запускайте этот сценарий, если `client.authorized` имеет значение false. Сохраните code_handle с первого шага до ввода пятизначного кода. Передавайте код строкой, чтобы сохранить начальные нули. Сервер разрешает регистрацию только доверенным приложениям.
+
+```ts
+async function signIn(
+  client: ValtyClient,
+  phone: string,
+  readCode: () => Promise<string>,
+  readFirstName: () => Promise<string>,
+) {
+  const { code_handle } = await client.auth.sendCode(phone);
+  const result = await client.auth.verifyCode({
+    code_handle,
+    code: await readCode(),
+  });
+
+  if (result.kind === "SignupRequired") {
+    await client.auth.signUp({
+      signup_handle: result.details.signup_handle,
+      first_name: await readFirstName(),
+    });
+  }
+
+  return client.user.getMe();
+}
+```
+
+SDK сам завершает авторизацию и сохраняет сессию. Для переноса существующей сессии подключитесь без входа и передайте её 49 байт в `client.session.resume({ sealed_session })`. Перед удалением исходной копии проверьте, что метод вернул `SessionResumeResult.Resumed`.
+
+### Обработка ввода
+
+Указывайте код страны. SDK удаляет разделители, отклоняет номера с буквами, обрезает пробелы по краям имени и очищает пустую фамилию. Проверка выполняется до отправки запроса. Сервер также проверяет все поля.
+
+```ts
+import { utils } from "@valty-sdk/web";
+
+utils.normalizePhone("+7 (999) 123-45-67"); // "79991234567"
+utils.normalizeCode("01 234");              // "01234"
+utils.isValidPhone("+7abc");                // false
+```
+
+<a id="storage"></a>
+
+## Сессии и хранение
+
+| storage | Сохраняет вход после F5 | Когда использовать |
+|---|---|---|
+| `"memory"` | Нет | По умолчанию. Подходит для общих устройств. |
+| `"indexedDB"` | Да | Асинхронное хранение для постоянного входа. |
+| `"localStorage"` | Да | Простое хранение с синхронной записью браузером. |
+| `ValtyStorage` | Зависит от адаптера | Реализуйте асинхронные get, set и remove. |
+
+Ключ записи включает URL сервера, публичный ключ, ID приложения и namespace. Назначьте каждому аккаунту отдельный стабильный namespace. Вкладки с одинаковыми настройками используют одну запись. При одновременной записи сохраняется последнее значение.
+
+> **Конфиденциальность** — В постоянном хранилище лежат данные для восстановления входа, ID сессии и аккаунта, а при автоматической синхронизации также профиль с номером телефона и ревизия. Скрипты того же origin могут читать эти данные. Не выводите ключи сессии в логи и не подключайте недоверенные скрипты. SDK не сохраняет SMS-коды.
+
+| Действие | Локальная запись | Сессия на сервере |
+|---|---|---|
+| `client.close()` | Сохраняется | Действует |
+| `await client.clearSession()` | Удаляется | Действует |
+| `await client.logout()` | Удаляется после успеха | Отзывается |
+| Отзыв или истечение срока | Удаляется при уведомлении или отказе в восстановлении | Недействительна |
+
+При закрытии экрана используйте close. Для выхода из аккаунта используйте logout. Для этого нужно подключение.
+
+<a id="rpc"></a>
+
+## Справочник RPC
+
+Все группы доступны через `client`. Методы с пустым запросом вызываются без аргументов. Бинарные поля имеют тип Uint8Array, 64-битные числа — bigint. Скрытый номер телефона приходит как undefined.
+
+| API | RPC |
+|---|---|
+| `system` | `ping` |
+| `auth` | `sendCode`, `verifyCode`, `signUp` |
+| `session` | `resume` |
+| `sessions` | `list`, `revoke`, `revokeAll` |
+| `user` | `getMe`, `get`, `resolvePhone`, `updateMe` |
+| `account` | `getPrivacy`, `setPrivacy`, `getSessionTTL`, `setSessionTTL` |
+| `sync` | `getState`, `getDifference` |
+
+### Как изменить одну настройку
+
+Пример скрывает номер и сохраняет прежнюю настройку поиска по номеру. Варианты срока неактивности для интерфейса берите из options.
+
+```ts
+import { PrivacyVisibility } from "@valty-sdk/web";
+
+await client.account.setPrivacy({
+  changes: [{ kind: "Phone", value: PrivacyVisibility.Nobody }],
+});
+
+const { days, options } = await client.account.getSessionTTL();
+if (days !== 30 && options.includes(30)) {
+  await client.account.setSessionTTL(30);
+}
+```
+
+<a id="events"></a>
+
+## События и восстановление
+
+Оформляйте подписки до подключения. Каждая подписка возвращает функцию отписки.
+
+```ts
+const off = client.on("ProfileUpdated", ({ user }) => {
+  console.log(user.first_name);
+});
+
+client.on("sync.reset", ({ revision }) => console.log(revision));
+client.on("disconnected", (error) => console.warn(error.message));
+
+// При закрытии экрана вызовите функцию отписки.
+off();
+```
+
+- События клиента включают connected, disconnected, reconnecting, authorized и error.
+- Сервер присылает system.pushReady, sessions.revoked и sync.update. Для отдельных изменений есть ProfileUpdated, PrivacyUpdated, SessionCreated, SessionUpdated и SessionRemoved. Применяйте каждое изменение один раз, выбрав общий или отдельный обработчик.
+- SDK восстанавливает пропущенные события от сохранённой ревизии. Профиль и курсор записываются вместе. После sync.reset перечитайте открытые экраны со своим кешем. Текущие локальные данные доступны через `client.profile` и `client.revision`.
+- Если приложение само ведёт курсор, задайте `autoSync: false`. Для отключения переподключений задайте `reconnect: false`. Прерванные RPC автоматически не повторяются.
+
+<a id="raw"></a>
+## Низкоуровневый API и свой транспорт
+
+Метод raw.invoke отправляет типизированный запрос без нормализации. Метод raw.request позволяет работать с бинарным ответом и самостоятельно обрабатывать ошибки RPC.
+
+```ts
+const user = await client.raw.invoke("user.get", { user_id: 108658 });
+
+const data = client.raw.encode("user.get", { user_id: 108658 });
+const reply = await client.raw.request("user.get", data);
+
+if (reply.ok) {
+  const profile = client.raw.decode("user.get", reply.data);
+  console.log(profile.first_name);
+} else {
+  console.warn(reply.errorCode, reply.retryAfterMs);
+}
+```
+
+При ручном входе через raw вызовите `client.raw.authorize()` после подтверждения входа сервером и управляйте хранением и синхронизацией самостоятельно. Для своего транспорта импортируйте `initValtyProtocol`, `ValtyProtocolClient`, `encodeRequest` и `decodePayload` из `@valty-sdk/web/core`.
+
+<a id="errors"></a>
+## Решение проблем
+
+| Симптом | Что проверить |
+|---|---|
+| WebSocket не подключается | Откройте страницу по HTTPS. Адрес по умолчанию — `wss://api.ripcats.pw:20543/`. Для своего URL передайте pinnedServerKey из 32 байт. |
+| Не загружается WASM | Отдавайте оба файла ниже с MIME `application/wasm`. Обновляйте JS и WASM одновременно. |
+| UnsupportedLayer | Сверьте Layer клиента и сервера, обновите кеш файлов. |
+| InvalidAppCredentials | Убедитесь, что app.id и app.hash принадлежат одному зарегистрированному приложению. |
+| ValtyValidationError | Посмотрите field и code. Исправьте данные до отправки. |
+| ValtyRpcError | Проверьте code и retryAfterMs. При RateLimited дождитесь окончания паузы. |
+| ValtyStorageError | Проверьте разрешения браузера и доступное место. |
+
+### Размещение WebAssembly
+
+SDK ищет оба файла рядом с соответствующими JS-модулями. Если сборщик переносит файлы, передайте пути в параметре wasm первого клиента. Остальные экземпляры на странице используют те же модули.
+
+```ts
+const wasm = {
+  core: "/assets/valty_protocol_wasm_bg.wasm",
+  layer: "/assets/valty_layer_wasm_bg.wasm",
+};
+```
+
+## Сборка и тестирование
+
+Используйте Node.js 24 и npm. Для сборки TypeScript-клиента достаточно файлов этого репозитория. Два готовых WASM-модуля и их JS-обёртки взяты из опубликованного пакета 1.0.0.
+
+```sh
+npm ci
+npm test
+npm pack
+```
+
+Тесты проверяют публичные типы, валидацию, хранение, порядок обновлений и загрузку WASM. Чтобы обновить каталог RPC по схеме `schemas/layer-13.typ`, установите Typikon CLI и выполните `npm run generate`. При изменении бинарной схемы потребуется соответствующий WASM-кодек.

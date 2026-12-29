@@ -1,0 +1,231 @@
+# Valty Web SDK
+
+**English** · [Русский](./README.ru.md)
+
+`@valty-sdk/web` · **1.0.0** · Layer 13 · TypeScript · WebAssembly
+
+Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 18 RPCs are typed. The package has no runtime dependencies.
+
+[Quick start](#start) · [Sign in](#auth) · [Storage](#storage) · [RPCs](#rpc) · [Events](#events) · [Raw API](#raw) · [Troubleshooting](#errors)
+
+<a id="start"></a>
+## Quick start
+
+```sh
+npm install @valty-sdk/web
+```
+
+Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
+
+```ts
+import { ValtyClient } from "@valty-sdk/web";
+
+export async function connectAccount(id: number, hash: string) {
+  const client = new ValtyClient({
+    app: { id, hash, version: "1.0.0" },
+    storage: "indexedDB",
+    namespace: "account-1",
+  });
+
+  client.on("sessions.revoked", () => console.info("Session ended"));
+  client.on("error", (error) => console.error(error));
+  await client.connect();
+
+  if (client.authorized) {
+    const me = await client.user.getMe();
+    console.log(me.first_name);
+  }
+
+  return client;
+}
+```
+
+Call `const client = await connectAccount(appId, appHash)` once per account. The examples below use this client. **Connected** means the handshake succeeded. **Authorized** means the server accepted a session. A new browser can connect before the user signs in.
+
+To verify connectivity without signing in, send a ping.
+
+```ts
+const pong = await client.system.ping({ data: Uint8Array.of(1, 2, 3) });
+console.log(pong.server_ts);
+```
+
+<a id="auth"></a>
+
+## Sign in or create an account
+
+Run this flow only if `client.authorized` is false. Keep the handle from the first step until the user enters the five-digit code. Keep the code as a string to preserve leading zeroes. The server allows registration through trusted apps only.
+
+```ts
+async function signIn(
+  client: ValtyClient,
+  phone: string,
+  readCode: () => Promise<string>,
+  readFirstName: () => Promise<string>,
+) {
+  const { code_handle } = await client.auth.sendCode(phone);
+  const result = await client.auth.verifyCode({
+    code_handle,
+    code: await readCode(),
+  });
+
+  if (result.kind === "SignupRequired") {
+    await client.auth.signUp({
+      signup_handle: result.details.signup_handle,
+      first_name: await readFirstName(),
+    });
+  }
+
+  return client.user.getMe();
+}
+```
+
+The SDK completes authorization and saves the session automatically. To import a previous session, call `client.session.resume({ sealed_session })` with its 49 bytes on a connected, signed-out client. Compare the result with `SessionResumeResult.Resumed` before deleting the original copy.
+
+### Input normalization
+
+Include the country code. The SDK removes common formatting, rejects letters, trims names and treats a blank last name as absent. Validation happens before sending a request. The server still validates all fields.
+
+```ts
+import { utils } from "@valty-sdk/web";
+
+utils.normalizePhone("+7 (999) 123-45-67"); // "79991234567"
+utils.normalizeCode("01 234");              // "01234"
+utils.isValidPhone("+7abc");                // false
+```
+
+<a id="storage"></a>
+
+## Sessions and storage
+
+| storage | Survives reload | When to use |
+|---|---|---|
+| `"memory"` | No | Default. Use on shared devices. |
+| `"indexedDB"` | Yes | Asynchronous storage for returning users. |
+| `"localStorage"` | Yes | Simple persistent storage with synchronous browser writes. |
+| `ValtyStorage` | Adapter dependent | Implement asynchronous get, set and remove. |
+
+Storage keys include the server URL, pinned key, app ID and namespace. Use a different stable namespace for each account. Two tabs with identical settings share a record. Concurrent writes use the last saved value.
+
+> **Privacy** — Persistent storage includes the session credential, session and account IDs and, with automatic sync, the profile including phone number and revision. Scripts running on the same origin can read this data. Avoid logging credentials or sharing the origin with untrusted scripts. The SDK does not save SMS codes.
+
+| Action | Local record | Server session |
+|---|---|---|
+| `client.close()` | Kept | Active |
+| `await client.clearSession()` | Deleted | Active |
+| `await client.logout()` | Deleted after success | Revoked |
+| Server revocation or expired session | Deleted upon notification or failed resume | Invalid |
+
+Use close when leaving a screen and logout for an explicit sign-out. Logout requires a connection.
+
+<a id="rpc"></a>
+
+## RPC reference
+
+Each group is available on `client`. Empty requests take no arguments. Binary fields use Uint8Array and 64-bit integers use bigint. A hidden phone number is undefined.
+
+| API | RPC |
+|---|---|
+| `system` | `ping` |
+| `auth` | `sendCode`, `verifyCode`, `signUp` |
+| `session` | `resume` |
+| `sessions` | `list`, `revoke`, `revokeAll` |
+| `user` | `getMe`, `get`, `resolvePhone`, `updateMe` |
+| `account` | `getPrivacy`, `setPrivacy`, `getSessionTTL`, `setSessionTTL` |
+| `sync` | `getState`, `getDifference` |
+
+### Change only one privacy setting
+
+This example hides the phone number and leaves discovery by phone unchanged. Build the session timeout selector from the server's options.
+
+```ts
+import { PrivacyVisibility } from "@valty-sdk/web";
+
+await client.account.setPrivacy({
+  changes: [{ kind: "Phone", value: PrivacyVisibility.Nobody }],
+});
+
+const { days, options } = await client.account.getSessionTTL();
+if (days !== 30 && options.includes(30)) {
+  await client.account.setSessionTTL(30);
+}
+```
+
+<a id="events"></a>
+
+## Events and recovery
+
+Subscribe before connecting. Every subscription returns a function that removes it.
+
+```ts
+const off = client.on("ProfileUpdated", ({ user }) => {
+  console.log(user.first_name);
+});
+
+client.on("sync.reset", ({ revision }) => console.log(revision));
+client.on("disconnected", (error) => console.warn(error.message));
+
+// Call when the view is disposed.
+off();
+```
+
+- Connection events include connected, disconnected, reconnecting, authorized and error.
+- Server pushes include system.pushReady, sessions.revoked and sync.update. Subscribe to individual changes through ProfileUpdated, PrivacyUpdated, SessionCreated, SessionUpdated or SessionRemoved. Applying both representations to the same store duplicates work.
+- The SDK restores missing updates from the saved revision. It saves the profile and cursor together. On sync.reset, reload any visible screens that cache their own data. Use `client.profile` and `client.revision` for the latest local snapshot.
+- Set `autoSync: false` for an application-managed cursor. Set `reconnect: false` to disable reconnects. Interrupted RPCs are never replayed automatically.
+
+<a id="raw"></a>
+## Raw API and custom transports
+
+Use raw.invoke for typed calls without normalization. Use raw.request to inspect binary results and handle RPC errors directly.
+
+```ts
+const user = await client.raw.invoke("user.get", { user_id: 108658 });
+
+const data = client.raw.encode("user.get", { user_id: 108658 });
+const reply = await client.raw.request("user.get", data);
+
+if (reply.ok) {
+  const profile = client.raw.decode("user.get", reply.data);
+  console.log(profile.first_name);
+} else {
+  console.warn(reply.errorCode, reply.retryAfterMs);
+}
+```
+
+For manual sign-in through raw methods, call `client.raw.authorize()` after the server accepts the session and manage persistence and sync yourself. For a custom transport, import `initValtyProtocol`, `ValtyProtocolClient`, `encodeRequest` and `decodePayload` from `@valty-sdk/web/core`.
+
+<a id="errors"></a>
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| WebSocket fails to connect | Open the page over HTTPS. The default endpoint is `wss://api.ripcats.pw:20543/`. A custom URL requires a 32-byte pinnedServerKey. |
+| WASM fails to load | Serve both files below with MIME `application/wasm`. Update JS and WASM together. |
+| UnsupportedLayer | Match the SDK to the server layer and invalidate cached assets. |
+| InvalidAppCredentials | Verify that app.id and app.hash belong to the same registered app. |
+| ValtyValidationError | Inspect field and code. Correct the input before retrying. |
+| ValtyRpcError | Check code and retryAfterMs. For RateLimited wait before retrying. |
+| ValtyStorageError | Check browser storage permissions and quota. |
+
+### Hosting WebAssembly
+
+The package resolves both assets relative to their JS modules. If a bundler moves them, pass the URLs through the first client's wasm option. All clients on the page reuse those modules.
+
+```ts
+const wasm = {
+  core: "/assets/valty_protocol_wasm_bg.wasm",
+  layer: "/assets/valty_layer_wasm_bg.wasm",
+};
+```
+
+## Build and test
+
+Use Node.js 24 and npm. The TypeScript client builds independently using the two precompiled WASM modules and their bindings from the published 1.0.0 package.
+
+```sh
+npm ci
+npm test
+npm pack
+```
+
+The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-13.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.

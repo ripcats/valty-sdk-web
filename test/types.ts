@@ -1,0 +1,22 @@
+import { ValtyClient, PrivacyVisibility, type User } from "@valty-sdk/web";
+import { ValtyProtocolClient } from "@valty-sdk/web/core";
+declare const client: ValtyClient;
+const u: Promise<User> = client.user.get("100001");
+client.user.get({ user_id: 100001 });
+client.auth.sendCode("+7 (999) 123-45-67");
+client.account.setSessionTTL(30);
+client.account.setPrivacy({
+  changes: [{ kind: "Phone", value: PrivacyVisibility.Nobody }],
+});
+client.on("SessionCreated", (e) => e.session.app.name);
+client.raw.invoke("user.get", { user_id: 100001 });
+client.raw.invoke("user.getMe");
+new ValtyProtocolClient();
+// @ts-expect-error Raw input must use the wire structure.
+client.raw.invoke("user.get", "100001");
+// @ts-expect-error user.getMe is empty.
+client.user.getMe({});
+// @ts-expect-error Unknown change.
+client.account.setPrivacy({ changes: [{ kind: "Other", value: 0 }] });
+// @ts-expect-error No bulk lookup.
+client.user.getMany([]);
