@@ -37,6 +37,6 @@ client.auth.loginWithQR({
     const b: bigint = expiresAt;
   },
 });
-client.auth.previewQR("valty://login?token=...");
-client.auth.acceptQR("valty://login?token=...");
+client.auth.previewQR("valty://login?handle=...");
+client.auth.acceptQR("valty://login?handle=...");
 client.on("auth.loginAccepted", (session) => session.session_id);

@@ -1,4 +1,4 @@
-#[version(16)]
+#[version(17)]
 
 #[cid(2de5ee7f92e64fcc)]
 struct AuthSendCodeRequest {
@@ -40,24 +40,24 @@ struct AuthSession {
     sealed_session: Vec<u8> #[exact_len(49)]
 }
 
-#[cid(3f9da0dc00e574ad)]
-struct AuthLoginToken {
-    token: bytes[32],
+#[cid(b59b1454c70a5736)]
+struct AuthLoginHandle {
+    login_handle: bytes[32],
     expires_at: u64
 }
 
-#[cid(8fab30466cf247ad)]
-struct AuthPreviewLoginTokenRequest {
-    token: bytes[32]
+#[cid(a497e568796f8e48)]
+struct AuthPreviewLoginHandleRequest {
+    login_handle: bytes[32]
 }
 
-#[cid(7087fb53349ef32f)]
-struct AuthAcceptLoginTokenRequest {
-    token: bytes[32]
+#[cid(36ef736b913c87b5)]
+struct AuthAcceptLoginHandleRequest {
+    login_handle: bytes[32]
 }
 
-#[cid(b53fd5da7276b5a6)]
-struct AuthLoginTokenPreview {
+#[cid(49e679720428d562)]
+struct AuthLoginHandlePreview {
     app: SessionApp,
     device: Device,
     location: Optional<String>
@@ -192,7 +192,7 @@ enum ErrorCode {
     CodeExpired = 7,
     SessionTooNew = 8,
     UserNotFound = 9,
-    LoginTokenInvalid = 10,
+    LoginHandleInvalid = 10,
     SessionTooFresh = 11
 }
 
@@ -251,9 +251,9 @@ struct AccountSetPrivacyRequest {
 functions {
     system.ping: SystemPingRequest -> SystemPingResponse;
     auth.confirmLogin: Empty -> Empty;
-    auth.createLoginToken: Empty -> AuthLoginToken;
-    auth.previewLoginToken: AuthPreviewLoginTokenRequest -> AuthLoginTokenPreview;
-    auth.acceptLoginToken: AuthAcceptLoginTokenRequest -> Empty;
+    auth.createLoginHandle: Empty -> AuthLoginHandle;
+    auth.previewLoginHandle: AuthPreviewLoginHandleRequest -> AuthLoginHandlePreview;
+    auth.acceptLoginHandle: AuthAcceptLoginHandleRequest -> Empty;
     auth.sendCode: AuthSendCodeRequest -> AuthCodeSent;
     auth.verifyCode: AuthVerifyCodeRequest -> AuthVerifyResult;
     auth.signUp: AuthSignUpRequest -> AuthSession;

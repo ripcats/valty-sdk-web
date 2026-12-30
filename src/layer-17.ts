@@ -1,5 +1,5 @@
-// Generated from layer-16.typ by scripts/generate.mjs
-// SHA256 32419e073cfe84800972797918ab1dd344a108124cff41c905ca022e4ffc702c
+// Generated from layer-17.typ by scripts/generate.mjs
+// SHA256 979eb0d29c3f15c65788826764936e437ef3ba9e0aa9f1ea227f41ed0f04238f
 export interface AuthSendCodeRequest {
   phone: string;
 }
@@ -33,20 +33,20 @@ export interface AuthSession {
   sealed_session: Uint8Array;
 }
 
-export interface AuthLoginToken {
-  token: Uint8Array;
+export interface AuthLoginHandle {
+  login_handle: Uint8Array;
   expires_at: bigint;
 }
 
-export interface AuthPreviewLoginTokenRequest {
-  token: Uint8Array;
+export interface AuthPreviewLoginHandleRequest {
+  login_handle: Uint8Array;
 }
 
-export interface AuthAcceptLoginTokenRequest {
-  token: Uint8Array;
+export interface AuthAcceptLoginHandleRequest {
+  login_handle: Uint8Array;
 }
 
-export interface AuthLoginTokenPreview {
+export interface AuthLoginHandlePreview {
   app: SessionApp;
   device: Device;
   location?: string | undefined;
@@ -167,7 +167,7 @@ export enum ErrorCode {
   CodeExpired = 7,
   SessionTooNew = 8,
   UserNotFound = 9,
-  LoginTokenInvalid = 10,
+  LoginHandleInvalid = 10,
   SessionTooFresh = 11,
 }
 

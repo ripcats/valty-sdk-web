@@ -15,7 +15,7 @@ import {
   type SessionsRevokeAllRequest,
   SessionResumeResult,
   type SessionResumeRequest,
-} from "./layer-16.js";
+} from "./layer-17.js";
 import { Events, type ValtyEvents } from "./events.js";
 import { type Method, type Input, normalize } from "./normalize.js";
 import {
@@ -80,7 +80,7 @@ type API = {
 export interface ValtyClient extends API {
   readonly auth: API["auth"] & {
     loginWithQR(options: LoginWithQROptions): Promise<AuthSession>;
-    previewQR(url: string): Promise<Responses["auth.previewLoginToken"]>;
+    previewQR(url: string): Promise<Responses["auth.previewLoginHandle"]>;
     acceptQR(url: string): Promise<void>;
   };
 }
@@ -176,9 +176,9 @@ export class ValtyClient {
     Object.assign(this.auth, {
       loginWithQR: (options: LoginWithQROptions) => this.loginWithQR(options),
       previewQR: async (url: string) =>
-        this.auth.previewLoginToken(parseLoginURL(url)),
+        this.auth.previewLoginHandle(parseLoginURL(url)),
       acceptQR: async (url: string) =>
-        this.auth.acceptLoginToken(parseLoginURL(url)),
+        this.auth.acceptLoginHandle(parseLoginURL(url)),
     });
   }
 
@@ -205,13 +205,13 @@ export class ValtyClient {
       const refresh = async () => {
         if (this.qr !== attempt || this.signedIn || this.authentication) return;
         try {
-          const { token, expires_at } = await this.invoke(
-            "auth.createLoginToken",
+          const { login_handle, expires_at } = await this.invoke(
+            "auth.createLoginHandle",
             undefined,
           );
           if (this.qr !== attempt || this.signedIn || this.authentication) return;
           timer = setTimeout(refresh, 30_000);
-          await onQR({ url: loginURL(token), expiresAt: expires_at });
+          await onQR({ url: loginURL(login_handle), expiresAt: expires_at });
         } catch (e) {
           if (this.qr !== attempt || this.signedIn || this.authentication) return;
           reject(e);
@@ -406,7 +406,7 @@ export class ValtyClient {
       method === "auth.verifyCode" ||
       method === "auth.signUp";
     if (
-      (method === "auth.createLoginToken" || method === "auth.confirmLogin") &&
+      (method === "auth.createLoginHandle" || method === "auth.confirmLogin") &&
       (this.qr || this.authentication || this.signedIn)
     )
       throw new ValtyProtocolError("Authentication already active");

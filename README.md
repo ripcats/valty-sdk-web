@@ -2,7 +2,7 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **2.16.0** · Layer 16 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.17.0** · Layer 17 · TypeScript · WebAssembly
 
 Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 22 RPCs are typed. The package has no runtime dependencies.
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.16.0
+npm install --save-exact @valty-sdk/web@2.17.0
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -121,7 +121,9 @@ if (await confirmLogin(preview)) {
 }
 ```
 
-On `auth.loginAccepted`, the SDK saves AuthSession and automatically sends `auth.confirmLogin` over the same connection. The server allows 10 seconds from push transmission. Only a successful confirmation creates the session and starts sync. If the reply is lost, reconnect with the saved credentials. If confirmation never reached the server, scan a new code. Keep the one-time link out of logs. Scan a new code on `LoginTokenInvalid`. Use a trusted session on `SessionTooFresh`.
+At the RPC level, `auth.createLoginHandle` returns `login_handle` (32 bytes) and `expires_at`. Pass `{ login_handle }` to `auth.previewLoginHandle` and `auth.acceptLoginHandle`. The link `valty://login?handle=...` uses unpadded Base64URL. The helpers `loginWithQR`, `previewQR` and `acceptQR` handle this conversion automatically.
+
+On `auth.loginAccepted`, the SDK saves AuthSession and automatically sends `auth.confirmLogin` over the same connection. The server allows 10 seconds from push transmission. Only a successful confirmation creates the session and starts sync. If the reply is lost, reconnect with the saved credentials. If confirmation never reached the server, scan a new code. Keep the one-time link out of logs. Scan a new code on `LoginHandleInvalid`. Use a trusted session on `SessionTooFresh`.
 
 <a id="storage"></a>
 
@@ -156,7 +158,7 @@ Each group is available on `client`. Empty requests take no arguments. Binary fi
 | API | RPC |
 |---|---|
 | `system` | `ping` |
-| `auth` | `sendCode`, `verifyCode`, `signUp`, `createLoginToken`, `previewLoginToken`, `acceptLoginToken`, `confirmLogin` |
+| `auth` | `sendCode`, `verifyCode`, `signUp`, `createLoginHandle`, `previewLoginHandle`, `acceptLoginHandle`, `confirmLogin` |
 | `session` | `resume` |
 | `sessions` | `list`, `revoke`, `revokeAll` |
 | `user` | `getMe`, `get`, `resolvePhone`, `updateMe` |
@@ -249,7 +251,7 @@ const wasm = {
 ```
 
 
-## Profiles in Layer 16
+## Profiles in Layer 17
 
 Use `kind` for User, Bot or Service and `status` for Available, Frozen or Deleted. Show the badge when `user.verified === true`. Deleted accounts display as Deleted account without a surname, phone or badges.
 

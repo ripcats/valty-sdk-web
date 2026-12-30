@@ -2,7 +2,7 @@
 
 [English](https://www.npmjs.com/package/@valty-sdk/web) · **Русский**
 
-`@valty-sdk/web` · **2.16.0** · Layer 16 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.17.0** · Layer 17 · TypeScript · WebAssembly
 
 Браузерный клиент Valty с отдельным соединением для каждого аккаунта. SDK устанавливает защищённое соединение, отправляет запросы, восстанавливает вход и применяет обновления по порядку. Все 22 RPC типизированы. Пакет не требует дополнительных библиотек во время работы.
 
@@ -12,7 +12,7 @@
 ## Быстрый старт
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.16.0
+npm install --save-exact @valty-sdk/web@2.17.0
 ```
 
 Нужен браузер с поддержкой ES-модулей, WebAssembly и WebSocket. Открывайте приложение по **HTTPS**. Передайте числовой ID и хэш Base64URL, выданные вашему приложению. В поле version укажите версию своего клиента.
@@ -121,7 +121,9 @@ if (await confirmLogin(preview)) {
 }
 ```
 
-После `auth.loginAccepted` SDK сохраняет AuthSession и автоматически вызывает `auth.confirmLogin` на том же соединении. Сервер ждёт 10 секунд с отправки push. Только после подтверждения создаётся сессия и начинается синхронизация. Если ответ потерян, переподключитесь с сохранёнными данными. Если подтверждение не дошло, потребуется новый QR. Секретная ссылка содержит одноразовый токен, не пишите её в лог. При `LoginTokenInvalid` отсканируйте свежий код. При `SessionTooFresh` используйте доверенное устройство.
+На уровне RPC метод `auth.createLoginHandle` возвращает `login_handle` (32 байта) и `expires_at`. Для `auth.previewLoginHandle` и `auth.acceptLoginHandle` передайте объект `{ login_handle }`. В ссылке `valty://login?handle=...` значение кодируется в Base64URL без дополнения. Методы `loginWithQR`, `previewQR` и `acceptQR` выполняют преобразование автоматически.
+
+После `auth.loginAccepted` SDK сохраняет AuthSession и автоматически вызывает `auth.confirmLogin` на том же соединении. Сервер ждёт 10 секунд с отправки push. Только после подтверждения создаётся сессия и начинается синхронизация. Если ответ потерян, переподключитесь с сохранёнными данными. Если подтверждение не дошло, потребуется новый QR. Секретная ссылка содержит одноразовый дескриптор, не пишите её в лог. При `LoginHandleInvalid` отсканируйте свежий код. При `SessionTooFresh` используйте доверенное устройство.
 
 <a id="storage"></a>
 
@@ -156,7 +158,7 @@ if (await confirmLogin(preview)) {
 | API | RPC |
 |---|---|
 | `system` | `ping` |
-| `auth` | `sendCode`, `verifyCode`, `signUp`, `createLoginToken`, `previewLoginToken`, `acceptLoginToken`, `confirmLogin` |
+| `auth` | `sendCode`, `verifyCode`, `signUp`, `createLoginHandle`, `previewLoginHandle`, `acceptLoginHandle`, `confirmLogin` |
 | `session` | `resume` |
 | `sessions` | `list`, `revoke`, `revokeAll` |
 | `user` | `getMe`, `get`, `resolvePhone`, `updateMe` |
@@ -249,7 +251,7 @@ const wasm = {
 ```
 
 
-## Профиль в Layer 16
+## Профиль в Layer 17
 
 Поле `kind` различает User, Bot и Service. Поле `status` принимает Available, Frozen или Deleted. Показывайте галочку при `user.verified === true`. У Deleted отображается Deleted account без фамилии, номера и меток.
 

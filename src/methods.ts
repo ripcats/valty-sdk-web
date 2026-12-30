@@ -1,12 +1,12 @@
-// Generated from layer-16.typ by scripts/generate.mjs
-// SHA256 32419e073cfe84800972797918ab1dd344a108124cff41c905ca022e4ffc702c
-import type * as L from "./layer-16.js";
+// Generated from layer-17.typ by scripts/generate.mjs
+// SHA256 979eb0d29c3f15c65788826764936e437ef3ba9e0aa9f1ea227f41ed0f04238f
+import type * as L from "./layer-17.js";
 export type Requests = {
   "system.ping": L.SystemPingRequest;
   "auth.confirmLogin": undefined;
-  "auth.createLoginToken": undefined;
-  "auth.previewLoginToken": L.AuthPreviewLoginTokenRequest;
-  "auth.acceptLoginToken": L.AuthAcceptLoginTokenRequest;
+  "auth.createLoginHandle": undefined;
+  "auth.previewLoginHandle": L.AuthPreviewLoginHandleRequest;
+  "auth.acceptLoginHandle": L.AuthAcceptLoginHandleRequest;
   "auth.sendCode": L.AuthSendCodeRequest;
   "auth.verifyCode": L.AuthVerifyCodeRequest;
   "auth.signUp": L.AuthSignUpRequest;
@@ -28,9 +28,9 @@ export type Requests = {
 export type Responses = {
   "system.ping": L.SystemPingResponse;
   "auth.confirmLogin": undefined;
-  "auth.createLoginToken": L.AuthLoginToken;
-  "auth.previewLoginToken": L.AuthLoginTokenPreview;
-  "auth.acceptLoginToken": undefined;
+  "auth.createLoginHandle": L.AuthLoginHandle;
+  "auth.previewLoginHandle": L.AuthLoginHandlePreview;
+  "auth.acceptLoginHandle": undefined;
   "auth.sendCode": L.AuthCodeSent;
   "auth.verifyCode": L.AuthVerifyResult;
   "auth.signUp": L.AuthSession;
@@ -52,9 +52,9 @@ export type Responses = {
 export const methods = [
   "system.ping",
   "auth.confirmLogin",
-  "auth.createLoginToken",
-  "auth.previewLoginToken",
-  "auth.acceptLoginToken",
+  "auth.createLoginHandle",
+  "auth.previewLoginHandle",
+  "auth.acceptLoginHandle",
   "auth.sendCode",
   "auth.verifyCode",
   "auth.signUp",
