@@ -1,5 +1,5 @@
-// Generated from layer-15.typ by scripts/generate.mjs
-// SHA256 ad3bd214556a4050233e9e4e845d5925226999e84849b861869606212ad6f322
+// Generated from layer-16.typ by scripts/generate.mjs
+// SHA256 32419e073cfe84800972797918ab1dd344a108124cff41c905ca022e4ffc702c
 export interface AuthSendCodeRequest {
   phone: string;
 }

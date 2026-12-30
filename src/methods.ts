@@ -1,8 +1,9 @@
-// Generated from layer-15.typ by scripts/generate.mjs
-// SHA256 ad3bd214556a4050233e9e4e845d5925226999e84849b861869606212ad6f322
-import type * as L from "./layer-15.js";
+// Generated from layer-16.typ by scripts/generate.mjs
+// SHA256 32419e073cfe84800972797918ab1dd344a108124cff41c905ca022e4ffc702c
+import type * as L from "./layer-16.js";
 export type Requests = {
   "system.ping": L.SystemPingRequest;
+  "auth.confirmLogin": undefined;
   "auth.createLoginToken": undefined;
   "auth.previewLoginToken": L.AuthPreviewLoginTokenRequest;
   "auth.acceptLoginToken": L.AuthAcceptLoginTokenRequest;
@@ -26,6 +27,7 @@ export type Requests = {
 };
 export type Responses = {
   "system.ping": L.SystemPingResponse;
+  "auth.confirmLogin": undefined;
   "auth.createLoginToken": L.AuthLoginToken;
   "auth.previewLoginToken": L.AuthLoginTokenPreview;
   "auth.acceptLoginToken": undefined;
@@ -49,6 +51,7 @@ export type Responses = {
 };
 export const methods = [
   "system.ping",
+  "auth.confirmLogin",
   "auth.createLoginToken",
   "auth.previewLoginToken",
   "auth.acceptLoginToken",

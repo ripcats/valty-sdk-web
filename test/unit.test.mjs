@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 const app = { id: 6, hash: "B".repeat(44), version: "1.0" };
 test("RPC surface follows the schema", () => {
   const c = new ValtyClient({ app });
-  const schema = readFileSync("schemas/layer-15.typ", "utf8");
+  const schema = readFileSync("schemas/layer-16.typ", "utf8");
   assert.deepEqual(
     methods,
     [...schema.matchAll(/^\s*(\w+\.\w+):/gm)].map((m) => m[1]),
@@ -232,7 +232,7 @@ test("Rust User payloads preserve Scam=0, Fake and the service badge", async () 
   } = await import("@valty-sdk/web/core");
   const wasm = (name) => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
   await initValtyProtocol(wasm("protocol"), wasm("layer"));
-  // Layer 15 fixtures encoded by the server's TypikonCodec.
+  // Layer 16 fixtures encoded by the server's TypikonCodec.
   const fixtures = [
     [
       "5bb44d2e62b4362ca086010002000000000000000000000000000000000100000000000000000556616c74790000",

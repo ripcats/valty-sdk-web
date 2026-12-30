@@ -15,7 +15,7 @@ import {
   type SessionsRevokeAllRequest,
   SessionResumeResult,
   type SessionResumeRequest,
-} from "./layer-15.js";
+} from "./layer-16.js";
 import { Events, type ValtyEvents } from "./events.js";
 import { type Method, type Input, normalize } from "./normalize.js";
 import {
@@ -203,17 +203,17 @@ export class ValtyClient {
       const attempt = (this.qr = { resolve, reject, stop });
       signal?.addEventListener("abort", abort, { once: true });
       const refresh = async () => {
-        if (this.qr !== attempt || this.signedIn) return;
+        if (this.qr !== attempt || this.signedIn || this.authentication) return;
         try {
           const { token, expires_at } = await this.invoke(
             "auth.createLoginToken",
             undefined,
           );
-          if (this.qr !== attempt || this.signedIn) return;
+          if (this.qr !== attempt || this.signedIn || this.authentication) return;
           timer = setTimeout(refresh, 30_000);
           await onQR({ url: loginURL(token), expiresAt: expires_at });
         } catch (e) {
-          if (this.qr !== attempt || this.signedIn) return;
+          if (this.qr !== attempt || this.signedIn || this.authentication) return;
           reject(e);
           this.close();
         }
@@ -406,7 +406,7 @@ export class ValtyClient {
       method === "auth.verifyCode" ||
       method === "auth.signUp";
     if (
-      method === "auth.createLoginToken" &&
+      (method === "auth.createLoginToken" || method === "auth.confirmLogin") &&
       (this.qr || this.authentication || this.signedIn)
     )
       throw new ValtyProtocolError("Authentication already active");
@@ -483,7 +483,23 @@ export class ValtyClient {
       if (auth && gen === this.generation) this.authentication = false;
     }
   }
-  private async authorize(gen: number, sealed: Uint8Array) {
+  private async confirmLogin(gen: number, session: AuthSession) {
+    // The reply can be lost after commit. Save enough to resume before sending.
+    const checkpoint = { session: structuredClone(session) };
+    await this.vault.save(checkpoint);
+    if (gen !== this.generation) throw new ValtyTransportError("Disconnected");
+    try {
+      await this.invoke("auth.confirmLogin", undefined);
+    } catch (error) {
+      if (gen === this.generation && error instanceof ValtyRpcError)
+        await this.vault.clear();
+      throw error;
+    }
+    if (gen !== this.generation) throw new ValtyTransportError("Disconnected");
+    this.checkpoint = checkpoint;
+    await this.authorize(gen, session.sealed_session, true);
+  }
+  private async authorize(gen: number, sealed: Uint8Array, saved = false) {
     try {
       this.socket!.authorize();
       this.signedIn = true;
@@ -504,7 +520,7 @@ export class ValtyClient {
           },
         };
       }
-      await this.vault.save(this.checkpoint);
+      if (!saved) await this.vault.save(this.checkpoint);
       if (gen !== this.generation)
         throw new ValtyTransportError("Disconnected");
       await this.consumer?.start(this.checkpoint.snapshot);
@@ -557,21 +573,23 @@ export class ValtyClient {
   }
   private push(method: string, data: Uint8Array) {
     if (method === "auth.loginAccepted") {
-      if (this.signedIn) throw new ValtyProtocolError("Unexpected login push");
+      if (this.signedIn || this.authentication) throw new ValtyProtocolError("Unexpected login push");
       const session = decodePayload(method, data);
       const gen = this.generation;
       const attempt = this.qr;
       attempt?.stop();
-      this.checkpoint = { session: structuredClone(session) };
-      void this.authorize(gen, session.sealed_session)
+      this.authentication = true;
+      void this.confirmLogin(gen, session)
         .then(() => {
           if (gen !== this.generation) return;
+          this.authentication = false;
           this.qr = undefined;
           attempt?.resolve(session);
           this.events.emit(method, structuredClone(session));
         })
         .catch((e) => {
           attempt?.reject(e);
+          if (gen === this.generation) this.disconnected(gen, transportError(e));
           this.events.emit("error", e);
         });
     } else if (method === "sessions.revoked") {

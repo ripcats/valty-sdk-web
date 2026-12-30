@@ -2,9 +2,9 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **2.15.0** · Layer 15 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.16.0** · Layer 16 · TypeScript · WebAssembly
 
-Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 21 RPCs are typed. The package has no runtime dependencies.
+Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 22 RPCs are typed. The package has no runtime dependencies.
 
 [Quick start](#start) · [Sign in](#auth) · [Storage](#storage) · [RPCs](#rpc) · [Events](#events) · [Raw API](#raw) · [Troubleshooting](#errors)
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.15.0
+npm install --save-exact @valty-sdk/web@2.16.0
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -121,7 +121,7 @@ if (await confirmLogin(preview)) {
 }
 ```
 
-The SDK handles `auth.loginAccepted`, saves AuthSession and starts sync. Keep the one-time link out of logs. Scan a new code on `LoginTokenInvalid`. Use a trusted session on `SessionTooFresh`.
+On `auth.loginAccepted`, the SDK saves AuthSession and automatically sends `auth.confirmLogin` over the same connection. The server allows 10 seconds from push transmission. Only a successful confirmation creates the session and starts sync. If the reply is lost, reconnect with the saved credentials. If confirmation never reached the server, scan a new code. Keep the one-time link out of logs. Scan a new code on `LoginTokenInvalid`. Use a trusted session on `SessionTooFresh`.
 
 <a id="storage"></a>
 
@@ -156,7 +156,7 @@ Each group is available on `client`. Empty requests take no arguments. Binary fi
 | API | RPC |
 |---|---|
 | `system` | `ping` |
-| `auth` | `sendCode`, `verifyCode`, `signUp`, `createLoginToken`, `previewLoginToken`, `acceptLoginToken` |
+| `auth` | `sendCode`, `verifyCode`, `signUp`, `createLoginToken`, `previewLoginToken`, `acceptLoginToken`, `confirmLogin` |
 | `session` | `resume` |
 | `sessions` | `list`, `revoke`, `revokeAll` |
 | `user` | `getMe`, `get`, `resolvePhone`, `updateMe` |
@@ -249,7 +249,7 @@ const wasm = {
 ```
 
 
-## Profiles in Layer 15
+## Profiles in Layer 16
 
 Use `kind` for User, Bot or Service and `status` for Available, Frozen or Deleted. Show the badge when `user.verified === true`. Deleted accounts display as Deleted account without a surname, phone or badges.
 

@@ -1,4 +1,4 @@
-#[version(15)]
+#[version(16)]
 
 #[cid(2de5ee7f92e64fcc)]
 struct AuthSendCodeRequest {
@@ -250,6 +250,7 @@ struct AccountSetPrivacyRequest {
 
 functions {
     system.ping: SystemPingRequest -> SystemPingResponse;
+    auth.confirmLogin: Empty -> Empty;
     auth.createLoginToken: Empty -> AuthLoginToken;
     auth.previewLoginToken: AuthPreviewLoginTokenRequest -> AuthLoginTokenPreview;
     auth.acceptLoginToken: AuthAcceptLoginTokenRequest -> Empty;
