@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 mkdirSync(".build/gen", { recursive: true });
-const layer = "layer-14";
+import { layer } from "./version.mjs";
 execFileSync("typikon", [
   "generate",
   "backend",

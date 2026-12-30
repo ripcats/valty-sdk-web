@@ -2,7 +2,7 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **1.1.0** · Layer 14 · TypeScript · WebAssembly
+`@valty-sdk/web` · **1.14.0** · Layer 14 · TypeScript · WebAssembly
 
 Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 18 RPCs are typed. The package has no runtime dependencies.
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install @valty-sdk/web
+npm install --save-exact @valty-sdk/web@1.14.0
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -227,7 +227,7 @@ Compare `user.warning === AccountWarning.Scam` or `user.warning === AccountWarni
 
 ## Build and test
 
-Use Node.js 24 and npm. The TypeScript client builds independently using the two precompiled WASM modules and their bindings from the published 1.1.0 package.
+Use Node.js 24 and npm. The TypeScript client builds independently using the two precompiled WASM modules and their bindings from the SDK build.
 
 ```sh
 npm ci
@@ -236,3 +236,7 @@ npm pack
 ```
 
 The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-13.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.
+
+## Release numbering
+
+`X.Y.Z` identifies the SDK generation, schema Layer and build. Run `npm run release` once per release before testing and packing. It reads the active Typikon schema, increments Z on the same Layer and resets Z to zero on a new Layer. Use `npm run release -- --major` to increment X and reset Z. Ordinary builds and repacking preserve the version. Pin the exact npm version for your server Layer.

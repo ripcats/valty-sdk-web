@@ -1,6 +1,6 @@
 {
   "name": "@valty-sdk/web",
-  "version": "1.1.0",
+  "version": "1.14.0",
   "description": "Valty Web SDK — typed browser client for Valty",
   "license": "MIT OR Apache-2.0",
   "type": "module",
@@ -26,6 +26,7 @@
     "access": "public"
   },
   "scripts": {
+    "release": "node scripts/version.mjs",
     "generate": "node scripts/generate.mjs",
     "build": "node scripts/build.mjs",
     "test": "npm run build && tsc --noEmit --strict --module nodenext --target es2022 --lib esnext,dom test/types.ts && node --test test/*.test.mjs",

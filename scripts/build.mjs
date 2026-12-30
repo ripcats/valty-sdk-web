@@ -1,3 +1,5 @@
+import { checkVersion } from "./version.mjs";
+checkVersion();
 import { execFileSync } from "node:child_process";
 import { cpSync, rmSync, readdirSync } from "node:fs";
 
