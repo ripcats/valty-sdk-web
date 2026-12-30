@@ -15,6 +15,7 @@ import init, {
   ValtyOutboundRequest,
   ValtyRotation,
   valty_layer_version,
+  valty_dc_endpoint,
   valty_max_packet_len,
   valty_max_payload_len,
   valty_validate_method_name,
@@ -82,11 +83,11 @@ export const validators = {
 export class ValtyProtocolClient {
   private readonly inner: ValtyClient;
 
-  constructor(nowMs: number = performance.now(), deterministicSeed?: bigint) {
+  constructor(nowMs: number = performance.now(), deterministicSeed?: bigint, dc = 1) {
     this.inner =
       deterministicSeed !== undefined
-        ? ValtyClient.with_seed(nowMs, deterministicSeed)
-        : new ValtyClient(nowMs);
+        ? ValtyClient.with_seed(nowMs, deterministicSeed, dc)
+        : new ValtyClient(nowMs, dc);
   }
 
   get state(): string {
@@ -113,10 +114,9 @@ export class ValtyProtocolClient {
 
   finishHandshake(
     serverHelloBytes: Uint8Array,
-    pinnedServerKey: Uint8Array,
     nowMs: number = performance.now(),
   ): void {
-    this.inner.finish_handshake(serverHelloBytes, pinnedServerKey, nowMs);
+    this.inner.finish_handshake(serverHelloBytes, nowMs);
   }
 
   rejectHandshake(
@@ -203,10 +203,9 @@ export class ValtyProtocolClient {
 export type ValtyResponse = Extract<InboundAction, { kind: "response" }>;
 export class HandshakeFailure extends Error {}
 export interface ValtyWebSocketOptions {
-  url?: string;
+  dc?: number;
   app: ClientAppInput;
   device: DeviceInput;
-  pinnedServerKey: Uint8Array;
   /** Called after each handshake. Resume a saved Layer session here. */
   onReady: (client: ValtyWebSocketClient) => void | Promise<void>;
   onPush?: (method: string, data: Uint8Array) => void;
@@ -230,14 +229,17 @@ export class ValtyWebSocketClient {
   }>();
 
   constructor(options: ValtyWebSocketOptions) {
-    this.options = options;
+    if ("url" in options || "pinnedServerKey" in options) throw new Error("FixedDC");
+    if (options.dc !== undefined && options.dc !== 1) throw new Error("UnknownDC");
+    this.options = { ...options };
   }
 
   connect(): void {
     if (this.socket) return;
     clearTimeout(this.retry);
     const o = this.options;
-    const url = new URL(o.url ?? "wss://api.ripcats.pw:20543/");
+    const dc = o.dc ?? 1;
+    const url = new URL(valty_dc_endpoint(dc, "wss"));
     if (url.protocol !== "wss:") throw new Error("WSS required");
     const ws = new WebSocket(url);
     this.socket = ws;
@@ -260,7 +262,7 @@ export class ValtyWebSocketClient {
     ws.onopen = () => {
       if (this.socket !== ws) return;
       try {
-        this.opening = core = new ValtyProtocolClient();
+        this.opening = core = new ValtyProtocolClient(performance.now(), undefined, dc);
         ws.send(core.startHandshake(o.app, o.device).slice().buffer);
       } catch (e) { fail(e, false); }
     };
@@ -272,7 +274,7 @@ export class ValtyWebSocketClient {
         const packet = new Uint8Array(data);
         if (!this.protocol) {
           try {
-            core.finishHandshake(packet, o.pinnedServerKey);
+            core.finishHandshake(packet);
           } catch (cause) {
             const reason = core.rejectHandshake(packet);
             throw new HandshakeFailure(reason, { cause });

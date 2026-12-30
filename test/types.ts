@@ -22,4 +22,12 @@ client.account.setPrivacy({ changes: [{ kind: "Other", value: 0 }] });
 client.user.getMany([]);
 
 // @ts-expect-error Verification is server-controlled.
-client.user.updateMe({first_name: "A", verified:true});
+client.user.updateMe({ first_name: "A", verified: true });
+declare const app: import("@valty-sdk/web/core").ClientAppInput;
+new ValtyClient({ app, dc: 1 });
+// @ts-expect-error Only the registered DC is allowed.
+new ValtyClient({ app, url: "wss://example.org/" });
+// @ts-expect-error No public-key override.
+new ValtyClient({ app, pinnedServerKey: new Uint8Array(32) });
+// @ts-expect-error No caller-selected handshake key.
+new ValtyProtocolClient().finishHandshake(new Uint8Array(), new Uint8Array(32));

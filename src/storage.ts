@@ -115,12 +115,24 @@ function decode(raw: string): Checkpoint {
     return { session };
   return { session, snapshot: { revision: BigInt(revision), user } };
 }
+// Exact v1 storage prefix. This string is never used for handshake verification.
+export function legacyDC1StorageKey(app: number, namespace: string) {
+  return (
+    '["valty","wss://api.ripcats.pw:20543/",[142,11,0,187,237,236,120,253,159,73,15,231,220,185,193,167,116,105,172,180,126,159,2,162,237,134,222,67,35,109,86,63],' +
+    app +
+    "," +
+    JSON.stringify(namespace) +
+    "]"
+  );
+}
+
 export class Vault {
   private tail = Promise.resolve();
   private store: ValtyStorage;
   constructor(
     option: StorageOption,
     private key: string,
+    private legacyKey?: string,
   ) {
     this.store =
       option === "localStorage"
@@ -143,7 +155,14 @@ export class Vault {
   }
   load() {
     return this.enqueue(async () => {
-      const raw = await this.store.get(this.key);
+      let raw = await this.store.get(this.key);
+      if (this.legacyKey && raw === null) {
+        raw = await this.store.get(this.legacyKey);
+        if (raw !== null) {
+          await this.store.set(this.key, raw);
+          await this.store.remove(this.legacyKey);
+        }
+      }
       if (raw === null) return;
       try {
         return decode(raw);
@@ -164,6 +183,9 @@ export class Vault {
     return this.enqueue(() => this.store.set(this.key, value));
   }
   clear() {
-    return this.enqueue(() => this.store.remove(this.key));
+    return this.enqueue(async () => {
+      if (this.legacyKey) await this.store.remove(this.legacyKey);
+      await this.store.remove(this.key);
+    });
   }
 }

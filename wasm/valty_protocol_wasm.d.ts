@@ -49,14 +49,14 @@ export class ValtyClient {
      */
     epoch(): number | undefined;
     /**
-     * Verifies `ServerHello` against `pinned_server_key` (32 bytes) and
+     * Verifies `ServerHello` against the selected DC key and
      * initializes the epoch-0 `EnvelopeCipher`.
      */
-    finish_handshake(server_hello_bytes: Uint8Array | number[], pinned_server_key: Uint8Array | number[], now_ms: number): void;
+    finish_handshake(server_hello_bytes: Uint8Array | number[], now_ms: number): void;
     /**
      * Creates a new client using the browser's CSPRNG (`crypto.getRandomValues`).
      */
-    constructor(now_ms: number);
+    constructor(now_ms: number, dc?: number | null);
     /**
      * Nearest timeout deadline in monotonic milliseconds, or `undefined` if closed.
      */
@@ -88,7 +88,7 @@ export class ValtyClient {
     /**
      * Creates a deterministic client seeded with `seed` (intended for tests).
      */
-    static with_seed(now_ms: number, seed: bigint): ValtyClient;
+    static with_seed(now_ms: number, seed: bigint, dc?: number | null): ValtyClient;
 }
 
 /**
@@ -103,9 +103,9 @@ export class ValtyHandshake {
      */
     client_hello_bytes(): Uint8Array;
     /**
-     * Verifies `ServerHello` against `pinned_server_key` (32 bytes) and derives epoch-0 keys.
+     * Verifies `ServerHello` against the selected DC key and derives epoch-0 keys.
      */
-    finish(server_hello_bytes: Uint8Array | number[], pinned_server_key: Uint8Array | number[]): ValtyHandshakeSession;
+    finish(server_hello_bytes: Uint8Array | number[]): ValtyHandshakeSession;
     /**
      * Parses a `HandshakeError` packet into a human-readable rejection reason.
      */
@@ -113,11 +113,11 @@ export class ValtyHandshake {
     /**
      * Starts a client handshake using OS randomness and returns `ValtyHandshake`.
      */
-    static start(app_id: number, app_hash_b64: string, app_version: string, device_model: string, system_version: string, lang_code: string): ValtyHandshake;
+    static start(app_id: number, app_hash_b64: string, app_version: string, device_model: string, system_version: string, lang_code: string, dc?: number | null): ValtyHandshake;
     /**
      * Starts a deterministic client handshake using an explicit 64-bit seed.
      */
-    static start_with_seed(app_id: number, app_hash_b64: string, app_version: string, device_model: string, system_version: string, lang_code: string, seed: bigint): ValtyHandshake;
+    static start_with_seed(app_id: number, app_hash_b64: string, app_version: string, device_model: string, system_version: string, lang_code: string, seed: bigint, dc?: number | null): ValtyHandshake;
 }
 
 /**
@@ -212,6 +212,11 @@ export class ValtyRotation {
 }
 
 /**
+ * Return an endpoint from the same registry used to verify ServerHello.
+ */
+export function valty_dc_endpoint(id: number, transport: string): string;
+
+/**
  * Protocol Layer version implemented by this build.
  */
 export function valty_layer_version(): number;
@@ -242,6 +247,7 @@ export interface InitOutput {
     readonly __wbg_valtyinboundevent_free: (a: number, b: number) => void;
     readonly __wbg_valtyoutboundrequest_free: (a: number, b: number) => void;
     readonly __wbg_valtyrotation_free: (a: number, b: number) => void;
+    readonly valty_dc_endpoint: (a: number, b: number, c: number) => [number, number, number, number];
     readonly valty_layer_version: () => number;
     readonly valty_max_packet_len: () => number;
     readonly valty_max_payload_len: () => number;
@@ -254,8 +260,8 @@ export interface InitOutput {
     readonly valtyclient_close: (a: number) => void;
     readonly valtyclient_connection_id: (a: number) => [number, number];
     readonly valtyclient_epoch: (a: number) => number;
-    readonly valtyclient_finish_handshake: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
-    readonly valtyclient_new: (a: number) => [number, number, number];
+    readonly valtyclient_finish_handshake: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly valtyclient_new: (a: number, b: number, c: number) => [number, number, number];
     readonly valtyclient_next_deadline_ms: (a: number) => [number, number];
     readonly valtyclient_on_frame_started: (a: number, b: number) => [number, number];
     readonly valtyclient_open_packet: (a: number, b: number, c: number, d: number) => [number, number, number];
@@ -263,12 +269,12 @@ export interface InitOutput {
     readonly valtyclient_reject_handshake: (a: number, b: number, c: number, d: number) => [number, number];
     readonly valtyclient_start_handshake: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number, number, number];
     readonly valtyclient_state: (a: number) => [number, number];
-    readonly valtyclient_with_seed: (a: number, b: bigint) => [number, number, number];
+    readonly valtyclient_with_seed: (a: number, b: bigint, c: number, d: number) => [number, number, number];
     readonly valtyhandshake_client_hello_bytes: (a: number) => [number, number];
-    readonly valtyhandshake_finish: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+    readonly valtyhandshake_finish: (a: number, b: number, c: number) => [number, number, number];
     readonly valtyhandshake_reject: (a: number, b: number, c: number) => [number, number];
-    readonly valtyhandshake_start: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];
-    readonly valtyhandshake_start_with_seed: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: bigint) => [number, number, number];
+    readonly valtyhandshake_start: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number, number];
+    readonly valtyhandshake_start_with_seed: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: bigint, m: number, n: number) => [number, number, number];
     readonly valtyhandshakesession_connection_id: (a: number) => [number, number];
     readonly valtyhandshakesession_into_cipher: (a: number) => [number, number, number];
     readonly valtyinboundevent_data: (a: number) => [number, number];

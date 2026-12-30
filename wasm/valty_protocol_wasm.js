@@ -158,26 +158,16 @@ export class ValtyClient {
         return ret === 0xFFFFFF ? undefined : ret;
     }
     /**
-     * Verifies `ServerHello` against `pinned_server_key` (32 bytes) and
+     * Verifies `ServerHello` against the selected DC key and
      * initializes the epoch-0 `EnvelopeCipher`.
      * @param {Uint8Array | number[]} server_hello_bytes
-     * @param {Uint8Array | number[]} pinned_server_key
      * @param {number} now_ms
      */
-    finish_handshake(server_hello_bytes, pinned_server_key, now_ms) {
-        const val3 = +now_ms;
-        let ptr0, len0, ptr1, len1;
-        try {
-            ptr0 = passArray8ToWasm0(server_hello_bytes, wasm.__wbindgen_malloc);
-            len0 = WASM_VECTOR_LEN;
-            ptr1 = passArray8ToWasm0(pinned_server_key, wasm.__wbindgen_malloc);
-            len1 = WASM_VECTOR_LEN;
-        } catch (e) {
-            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
-            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
-            throw e;
-        }
-        const ret = wasm.valtyclient_finish_handshake(this.__wbg_ptr, ptr0, len0, ptr1, len1, val3);
+    finish_handshake(server_hello_bytes, now_ms) {
+        const val2 = +now_ms;
+        const ptr0 = passArray8ToWasm0(server_hello_bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.valtyclient_finish_handshake(this.__wbg_ptr, ptr0, len0, val2);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -185,9 +175,10 @@ export class ValtyClient {
     /**
      * Creates a new client using the browser's CSPRNG (`crypto.getRandomValues`).
      * @param {number} now_ms
+     * @param {number | null} [dc]
      */
-    constructor(now_ms) {
-        const ret = wasm.valtyclient_new(now_ms);
+    constructor(now_ms, dc) {
+        const ret = wasm.valtyclient_new(now_ms, !isLikeNone(dc), isLikeNone(dc) ? 0 : dc);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -329,10 +320,11 @@ export class ValtyClient {
      * Creates a deterministic client seeded with `seed` (intended for tests).
      * @param {number} now_ms
      * @param {bigint} seed
+     * @param {number | null} [dc]
      * @returns {ValtyClient}
      */
-    static with_seed(now_ms, seed) {
-        const ret = wasm.valtyclient_with_seed(now_ms, seed);
+    static with_seed(now_ms, seed, dc) {
+        const ret = wasm.valtyclient_with_seed(now_ms, seed, !isLikeNone(dc), isLikeNone(dc) ? 0 : dc);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -372,26 +364,22 @@ export class ValtyHandshake {
         return v1;
     }
     /**
-     * Verifies `ServerHello` against `pinned_server_key` (32 bytes) and derives epoch-0 keys.
+     * Verifies `ServerHello` against the selected DC key and derives epoch-0 keys.
      * @param {Uint8Array | number[]} server_hello_bytes
-     * @param {Uint8Array | number[]} pinned_server_key
      * @returns {ValtyHandshakeSession}
      */
-    finish(server_hello_bytes, pinned_server_key) {
-        let ptr, ptr0, len0, ptr1, len1;
+    finish(server_hello_bytes) {
+        let ptr, ptr0, len0;
         try {
             ptr = this.__destroy_into_raw();
             ptr0 = passArray8ToWasm0(server_hello_bytes, wasm.__wbindgen_malloc);
             len0 = WASM_VECTOR_LEN;
-            ptr1 = passArray8ToWasm0(pinned_server_key, wasm.__wbindgen_malloc);
-            len1 = WASM_VECTOR_LEN;
         } catch (e) {
-            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
             if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
             if (ptr) wasm.__wbg_valtyhandshake_free(ptr, 1);
             throw e;
         }
-        const ret = wasm.valtyhandshake_finish(ptr, ptr0, len0, ptr1, len1);
+        const ret = wasm.valtyhandshake_finish(ptr, ptr0, len0);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -432,10 +420,12 @@ export class ValtyHandshake {
      * @param {string} device_model
      * @param {string} system_version
      * @param {string} lang_code
+     * @param {number | null} [dc]
      * @returns {ValtyHandshake}
      */
-    static start(app_id, app_hash_b64, app_version, device_model, system_version, lang_code) {
+    static start(app_id, app_hash_b64, app_version, device_model, system_version, lang_code, dc) {
         const val6 = +app_id;
+        const val7 = +(isLikeNone(dc) ? 0 : dc);
         let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
         try {
             ptr0 = passStringToWasm0(app_hash_b64, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -456,7 +446,7 @@ export class ValtyHandshake {
             if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
             throw e;
         }
-        const ret = wasm.valtyhandshake_start(val6, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
+        const ret = wasm.valtyhandshake_start(val6, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, !isLikeNone(dc), val7);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -471,11 +461,13 @@ export class ValtyHandshake {
      * @param {string} system_version
      * @param {string} lang_code
      * @param {bigint} seed
+     * @param {number | null} [dc]
      * @returns {ValtyHandshake}
      */
-    static start_with_seed(app_id, app_hash_b64, app_version, device_model, system_version, lang_code, seed) {
+    static start_with_seed(app_id, app_hash_b64, app_version, device_model, system_version, lang_code, seed, dc) {
         const val6 = +app_id;
         const val7 = BigInt.asIntN(64, seed);
+        const val8 = +(isLikeNone(dc) ? 0 : dc);
         let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
         try {
             ptr0 = passStringToWasm0(app_hash_b64, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -496,7 +488,7 @@ export class ValtyHandshake {
             if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
             throw e;
         }
-        const ret = wasm.valtyhandshake_start_with_seed(val6, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, val7);
+        const ret = wasm.valtyhandshake_start_with_seed(val6, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, val7, !isLikeNone(dc), val8);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -755,6 +747,34 @@ export class ValtyRotation {
     }
 }
 if (Symbol.dispose) ValtyRotation.prototype[Symbol.dispose] = ValtyRotation.prototype.free;
+
+/**
+ * Return an endpoint from the same registry used to verify ServerHello.
+ * @param {number} id
+ * @param {string} transport
+ * @returns {string}
+ */
+export function valty_dc_endpoint(id, transport) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const val2 = +id;
+        const ptr0 = passStringToWasm0(transport, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.valty_dc_endpoint(val2, ptr0, len0);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
 
 /**
  * Protocol Layer version implemented by this build.

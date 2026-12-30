@@ -2,7 +2,7 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **1.14.0** · Layer 14 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.14.0** · Layer 14 · TypeScript · WebAssembly
 
 Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 18 RPCs are typed. The package has no runtime dependencies.
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install --save-exact @valty-sdk/web@1.14.0
+npm install --save-exact @valty-sdk/web@2.14.0
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -22,6 +22,7 @@ import { ValtyClient } from "@valty-sdk/web";
 
 export async function connectAccount(id: number, hash: string) {
   const client = new ValtyClient({
+    dc: 1,
     app: { id, hash, version: "1.0.0" },
     storage: "indexedDB",
     namespace: "account-1",
@@ -50,6 +51,12 @@ console.log(pong.server_ts);
 ```
 
 <a id="auth"></a>
+
+## Upgrading to SDK 2
+
+Remove `url` and `pinnedServerKey`. Omit `dc` or pass `dc: 1`. Only DC1 is registered. Use `handshake.finish(serverHello)` or `client.finishHandshake(serverHello)` in the low-level API. WASM verifies the signature against the selected DC key. A failed signature closes the connection. Deploy JS and both WASM modules together from a trusted package.
+
+Keep the app ID, namespace, origin and storage unchanged. The SDK migrates the official SDK 1 session to DC1 on first access. Custom endpoints are excluded.
 
 ## Sign in or create an account
 
@@ -104,7 +111,7 @@ utils.isValidPhone("+7abc");                // false
 | `"localStorage"` | Yes | Simple persistent storage with synchronous browser writes. |
 | `ValtyStorage` | Adapter dependent | Implement asynchronous get, set and remove. |
 
-Storage keys include the server URL, pinned key, app ID and namespace. Use a different stable namespace for each account. Two tabs with identical settings share a record. Concurrent writes use the last saved value.
+Storage keys include the DC ID, app ID and namespace. Use a different stable namespace for each account. Two tabs with identical settings share a record. Concurrent writes use the last saved value.
 
 > **Privacy** — Persistent storage includes the session credential, session and account IDs and, with automatic sync, the profile including phone number and revision. Scripts running on the same origin can read this data. Avoid logging credentials or sharing the origin with untrusted scripts. The SDK does not save SMS codes.
 
@@ -199,7 +206,7 @@ For manual sign-in through raw methods, call `client.raw.authorize()` after the 
 
 | Symptom | What to check |
 |---|---|
-| WebSocket fails to connect | Open the page over HTTPS. The default endpoint is `wss://api.ripcats.pw:20543/`. A custom URL requires a 32-byte pinnedServerKey. |
+| WebSocket fails to connect | Check HTTPS, DC1 and the JS and WASM versions. DC1 uses `wss://api.ripcats.pw:20543/`. |
 | WASM fails to load | Serve both files below with MIME `application/wasm`. Update JS and WASM together. |
 | UnsupportedLayer | Match the SDK to the server layer and invalidate cached assets. |
 | InvalidAppCredentials | Verify that app.id and app.hash belong to the same registered app. |

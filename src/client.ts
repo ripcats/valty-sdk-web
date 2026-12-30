@@ -15,10 +15,14 @@ import {
   SessionResumeResult,
   type SessionResumeRequest,
 } from "./layer-14.js";
-import { endpoint, serverKey } from "./defaults.js";
 import { Events, type ValtyEvents } from "./events.js";
 import { type Method, type Input, normalize } from "./normalize.js";
-import { Vault, type Checkpoint, type StorageOption } from "./storage.js";
+import {
+  legacyDC1StorageKey,
+  Vault,
+  type Checkpoint,
+  type StorageOption,
+} from "./storage.js";
 import { Synchronizer } from "./sync.js";
 import {
   ValtyError,
@@ -33,8 +37,7 @@ import {
 export interface ValtyOptions {
   app: ClientAppInput;
   device?: Partial<DeviceInput>;
-  url?: string;
-  pinnedServerKey?: Uint8Array;
+  dc?: number;
   storage?: StorageOption;
   namespace?: string;
   reconnect?: boolean;
@@ -115,19 +118,10 @@ export class ValtyClient {
   private manual = false;
 
   constructor(options: ValtyOptions) {
-    let url: URL;
-    try {
-      url = new URL(options.url ?? endpoint);
-    } catch {
-      throw new ValtyValidationError("url", "InvalidEndpoint");
-    }
-    if (url.protocol !== "wss:" || url.username || url.password || url.hash)
-      throw new ValtyValidationError("url", "InvalidEndpoint");
-    const pin =
-      options.pinnedServerKey ??
-      (url.href === endpoint ? serverKey : undefined);
-    if (pin?.length !== 32)
-      throw new ValtyValidationError("pinnedServerKey", "InvalidKey");
+    if ("url" in options || "pinnedServerKey" in options)
+      throw new ValtyValidationError("dc", "FixedDC");
+    const dc = options.dc === undefined ? 1 : options.dc;
+    if (dc !== 1) throw new ValtyValidationError("dc", "UnknownDC");
     const app = { ...options.app };
     if (
       typeof app.hash !== "string" ||
@@ -151,19 +145,17 @@ export class ValtyClient {
     }
     this.options = {
       ...options,
-      url: url.href,
+      dc,
       app,
       device: meta,
-      pinnedServerKey: new Uint8Array(pin),
     };
-    const key = JSON.stringify([
-      "valty",
-      url.href,
-      [...pin],
-      app.id,
-      options.namespace ?? "default",
-    ]);
-    this.vault = new Vault(options.storage ?? "memory", key);
+    const namespace = options.namespace ?? "default";
+    const key = JSON.stringify(["valty", dc, app.id, namespace]);
+    this.vault = new Vault(
+      options.storage ?? "memory",
+      key,
+      dc === 1 ? legacyDC1StorageKey(app.id, namespace) : undefined,
+    );
     for (const method of methods) {
       const [group, name] = method.split(".");
       const groups = this as unknown as Record<string, Record<string, unknown>>;
@@ -241,8 +233,7 @@ export class ValtyClient {
     const socket = new ValtyWebSocketClient({
       app: this.options.app,
       device: this.options.device as DeviceInput,
-      url: this.options.url,
-      pinnedServerKey: this.options.pinnedServerKey!,
+      dc: this.options.dc,
       reconnect: false,
       onReady: async () => {
         if (gen !== this.generation) return;

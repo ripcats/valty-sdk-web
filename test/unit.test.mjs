@@ -223,23 +223,88 @@ test("Layer 13 cache keeps credentials but reboots profile and cursor", async ()
 });
 
 test("Rust User payloads preserve Scam=0, Fake and the service badge", async () => {
-  const { initValtyProtocol, decodePayload, AccountKind, AccountStatus, AccountWarning } =
-    await import("@valty-sdk/web/core");
-  const wasm = name => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
+  const {
+    initValtyProtocol,
+    decodePayload,
+    AccountKind,
+    AccountStatus,
+    AccountWarning,
+  } = await import("@valty-sdk/web/core");
+  const wasm = (name) => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
   await initValtyProtocol(wasm("protocol"), wasm("layer"));
   // Layer 14 fixtures encoded by the server's TypikonCodec.
   const fixtures = [
-    ["5bb44d2e62b4362ca086010002000000000000000000000000000000000100000000000000000556616c74790000", AccountWarning.Scam],
-    ["5bb44d2e62b4362ca086010002000000000000000000000000000000000101000000000000000556616c74790000", AccountWarning.Fake],
-    ["5bb44d2e62b4362ca0860100020000000000000000000000000000000101000556616c74790000", undefined],
+    [
+      "5bb44d2e62b4362ca086010002000000000000000000000000000000000100000000000000000556616c74790000",
+      AccountWarning.Scam,
+    ],
+    [
+      "5bb44d2e62b4362ca086010002000000000000000000000000000000000101000000000000000556616c74790000",
+      AccountWarning.Fake,
+    ],
+    [
+      "5bb44d2e62b4362ca0860100020000000000000000000000000000000101000556616c74790000",
+      undefined,
+    ],
   ];
   for (const [hex, warning] of fixtures) {
-    for (const method of ["user.get", "user.getMe", "user.updateMe", "user.resolvePhone"]) {
+    for (const method of [
+      "user.get",
+      "user.getMe",
+      "user.updateMe",
+      "user.resolvePhone",
+    ]) {
       const user = decodePayload(method, Buffer.from(hex, "hex"));
       assert.equal(user.kind, AccountKind.Service);
       assert.equal(user.status, AccountStatus.Available);
       assert.equal(user.warning, warning);
       assert.equal(user.verified, warning === undefined ? true : undefined);
     }
+  }
+});
+
+test("DC1 is fixed at both SDK levels", async () => {
+  const {
+    ValtyWebSocketClient,
+    ValtyProtocolClient,
+    ValtyHandshake,
+    initValtyProtocol,
+  } = await import("@valty-sdk/web/core");
+  const wasm = (name) => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
+  await initValtyProtocol(wasm("protocol"), wasm("layer"));
+  for (const options of [
+    { dc: 2 },
+    { dc: 0 },
+    { dc: null },
+    { url: "wss://example.org/" },
+    { pinnedServerKey: new Uint8Array(32) },
+  ]) {
+    assert.throws(
+      () => new ValtyClient({ app, ...options }),
+      ValtyValidationError,
+    );
+    assert.throws(() => new ValtyWebSocketClient({ app, ...options }));
+  }
+  for (const dc of [0, 2, 1.5, 65537, NaN]) {
+    assert.throws(() => new ValtyProtocolClient(0, undefined, dc), /UnknownDC/);
+    assert.throws(
+      () => ValtyHandshake.start(6, app.hash, "1.0", "Web", "Linux", "en", dc),
+      /UnknownDC/,
+    );
+  }
+  assert.equal(ValtyHandshake.prototype.finish.length, 1);
+});
+
+test("v1 DC1 storage moves once and logout cannot restore stale credentials", async () => {
+  const { legacyDC1StorageKey } = await import("../dist/storage.js");
+  for (const store of [new MemoryStorage(), new IndexedDBStorage()]) {
+    const old = legacyDC1StorageKey(6, "test");
+    const key = JSON.stringify(["valty", 1, 6, "test"]);
+    const v = new Vault(store, key, old);
+    await new Vault(store, old).save({ session, snapshot });
+    assert.deepEqual(await v.load(), { session, snapshot });
+    assert.equal(await store.get(old), null);
+    await v.clear();
+    assert.equal(await v.load(), undefined);
   }
 });
