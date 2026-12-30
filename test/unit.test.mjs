@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 const app = { id: 6, hash: "B".repeat(44), version: "1.0" };
 test("RPC surface follows the schema", () => {
   const c = new ValtyClient({ app });
-  const schema = readFileSync("schemas/layer-17.typ", "utf8");
+  const schema = readFileSync("schemas/layer-18.typ", "utf8");
   assert.deepEqual(
     methods,
     [...schema.matchAll(/^\s*(\w+\.\w+):/gm)].map((m) => m[1]),
@@ -62,6 +62,8 @@ test("reject malformed inputs before encoding", () => {
   assert.equal(utils.normalizeCode(" 01 234 "), "01234");
   assert.throws(() => utils.normalizeCode("12A34"), ValtyValidationError);
   assert.deepEqual(normalize("user.get", "100001"), { user_id: 100001 });
+  assert.deepEqual(normalize("user.get", 99900), { user_id: 99900 });
+  assert.throws(() => normalize("user.get", 0), ValtyValidationError);
   assert.deepEqual(
     normalize("user.updateMe", { first_name: "  Alex ", last_name: " " }),
     { first_name: "Alex", last_name: undefined },
@@ -232,7 +234,7 @@ test("Rust User payloads preserve Scam=0, Fake and the service badge", async () 
   } = await import("@valty-sdk/web/core");
   const wasm = (name) => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
   await initValtyProtocol(wasm("protocol"), wasm("layer"));
-  // Layer 17 fixtures encoded by the server's TypikonCodec.
+  // Layer 18 fixtures encoded by the server's TypikonCodec.
   const fixtures = [
     [
       "5bb44d2e62b4362ca086010002000000000000000000000000000000000100000000000000000556616c74790000",

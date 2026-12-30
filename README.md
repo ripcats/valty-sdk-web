@@ -2,7 +2,7 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **2.17.0** · Layer 17 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.18.0** · Layer 18 · TypeScript · WebAssembly
 
 Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 22 RPCs are typed. The package has no runtime dependencies.
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.17.0
+npm install --save-exact @valty-sdk/web@2.18.0
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -251,7 +251,7 @@ const wasm = {
 ```
 
 
-## Profiles in Layer 17
+## Profiles in Layer 18
 
 Use `kind` for User, Bot or Service and `status` for Available, Frozen or Deleted. Show the badge when `user.verified === true`. Deleted accounts display as Deleted account without a surname, phone or badges.
 
@@ -272,3 +272,8 @@ The tests cover the public types, input validation, storage, ordered updates and
 ## Release numbering
 
 `X.Y.Z` identifies the SDK generation, schema Layer and build. Run `npm run release` once per release before testing and packing. It reads the active Typikon schema, increments Z on the same Layer and resets Z to zero on a new Layer. Use `npm run release -- --major` to increment X and reset Z. Ordinary builds and repacking preserve the version. Pin the exact npm version for your server Layer.
+
+
+## Service accounts in Layer 18
+
+Use `await client.user.get(99900)` to read the Valty profile. Positive IDs below 100000 are valid. Check `kind` to identify a Service. Its status is Available or Deleted and it has no warning. Phone lookup for `990200` depends on privacy settings. The 990 prefix is reserved. Service accounts cannot sign in by SMS or QR. A `Forbidden` (12) error means the account cannot perform the operation. Do not retry automatically.

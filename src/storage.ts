@@ -1,4 +1,4 @@
-import type { AuthSession, User } from "./layer-17.js";
+import type { AuthSession, User } from "./layer-18.js";
 import { ValtyStorageError } from "./errors.js";
 
 /** A key contains a single, complete session checkpoint. */
@@ -93,7 +93,7 @@ function decode(raw: string): Checkpoint {
       throw Error("Invalid stored session");
     return Uint8Array.from(value);
   };
-  if (!Number.isInteger(userId) || userId < 100000 || userId > 0xffffffff)
+  if (!Number.isInteger(userId) || userId < 1 || userId > 0xffffffff)
     throw Error("Invalid stored account");
   const session = {
     user_id: userId,

@@ -1,5 +1,5 @@
-// Generated from layer-17.typ by scripts/generate.mjs
-// SHA256 979eb0d29c3f15c65788826764936e437ef3ba9e0aa9f1ea227f41ed0f04238f
+// Generated from layer-18.typ by scripts/generate.mjs
+// SHA256 07284da044bd879a40f51566810f53f4bf78e137e9fee0a92ce6f6c4244612e8
 export interface AuthSendCodeRequest {
   phone: string;
 }
@@ -169,6 +169,7 @@ export enum ErrorCode {
   UserNotFound = 9,
   LoginHandleInvalid = 10,
   SessionTooFresh = 11,
+  Forbidden = 12,
 }
 
 export interface SyncState {

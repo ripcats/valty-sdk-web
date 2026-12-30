@@ -103,7 +103,7 @@ export function normalize(method: Method, value: unknown): unknown {
       )
         invalid("user_id", "InvalidUserId");
       const n = Number(id);
-      if (!Number.isInteger(n) || n < 100000 || n > 0xffffffff)
+      if (!Number.isInteger(n) || n < 1 || n > 0xffffffff)
         invalid("user_id", "InvalidUserId");
       return { user_id: n };
     }
