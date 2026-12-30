@@ -26,7 +26,13 @@ jobs:
           git merge-base --is-ancestor HEAD origin/main
       - run: npm ci --ignore-scripts
       - run: npm test
+      - run: npm run check:public
       - run: npm pack --ignore-scripts
+      - name: Verify the exact npm archive
+        run: |
+          mkdir -p .build/packed
+          tar xzf valty-sdk-web-*.tgz -C .build/packed
+          node scripts/check-public.mjs .build/packed/package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk

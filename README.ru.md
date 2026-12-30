@@ -2,7 +2,7 @@
 
 [English](https://www.npmjs.com/package/@valty-sdk/web) · **Русский**
 
-`@valty-sdk/web` · **2.18.0** · Layer 18 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.18.1** · Layer 18 · TypeScript · WebAssembly
 
 Браузерный клиент Valty с отдельным соединением для каждого аккаунта. SDK устанавливает защищённое соединение, отправляет запросы, восстанавливает вход и применяет обновления по порядку. Все 22 RPC типизированы. Пакет не требует дополнительных библиотек во время работы.
 
@@ -12,7 +12,7 @@
 ## Быстрый старт
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.18.0
+npm install --save-exact @valty-sdk/web@2.18.1
 ```
 
 Нужен браузер с поддержкой ES-модулей, WebAssembly и WebSocket. Открывайте приложение по **HTTPS**. Передайте числовой ID и хэш Base64URL, выданные вашему приложению. В поле version укажите версию своего клиента.
@@ -58,9 +58,15 @@ console.log(pong.server_ts);
 
 Сохраните прежние app ID, namespace, origin и хранилище. SDK перенесёт запись официального сервера из SDK 1 в пространство DC1 при первом открытии. Пользовательские адреса не переносятся.
 
+Публичный ключ Ed25519 для проверки подписи DC1 встроен в WASM. Его значение в hex
+
+```text
+58cfdfe5b670ca00b2d228ed8d269467ce4b8819c07b6109d9418bb995cc7f92
+```
+
 ## Вход и регистрация
 
-Запускайте этот сценарий, если `client.authorized` имеет значение false. Сохраните code_handle с первого шага до ввода пятизначного кода. Передавайте код строкой, чтобы сохранить начальные нули. Сервер разрешает регистрацию только доверенным приложениям.
+Запускайте этот сценарий, если `client.authorized` имеет значение false. Сохраните code_handle с первого шага до ввода пятизначного кода. Передавайте код строкой, чтобы сохранить начальные нули.
 
 ```ts
 async function signIn(
@@ -95,7 +101,7 @@ SDK сам завершает авторизацию и сохраняет се�
 ```ts
 import { utils } from "@valty-sdk/web";
 
-utils.normalizePhone("+7 (999) 123-45-67"); // "79991234567"
+utils.normalizePhone("+1 (202) 555-0142"); // "12025550142"
 utils.normalizeCode("01 234");              // "01234"
 utils.isValidPhone("+7abc");                // false
 ```
@@ -211,9 +217,10 @@ off();
 Метод raw.invoke отправляет типизированный запрос без нормализации. Метод raw.request позволяет работать с бинарным ответом и самостоятельно обрабатывать ошибки RPC.
 
 ```ts
-const user = await client.raw.invoke("user.get", { user_id: 108658 });
+const { user_id } = await client.user.getMe();
+const user = await client.raw.invoke("user.get", { user_id });
 
-const data = client.raw.encode("user.get", { user_id: 108658 });
+const data = client.raw.encode("user.get", { user_id });
 const reply = await client.raw.request("user.get", data);
 
 if (reply.ok) {
@@ -234,6 +241,7 @@ if (reply.ok) {
 | WebSocket не подключается | Используйте HTTPS, DC1 и актуальные JS и WASM. Адрес DC1 — `wss://api.ripcats.pw:20543/`. |
 | Не загружается WASM | Отдавайте оба файла ниже с MIME `application/wasm`. Обновляйте JS и WASM одновременно. |
 | UnsupportedLayer | Сверьте Layer клиента и сервера, обновите кеш файлов. |
+| Forbidden | Действие запрещено. Не повторяйте запрос автоматически. |
 | InvalidAppCredentials | Убедитесь, что app.id и app.hash принадлежат одному зарегистрированному приложению. |
 | ValtyValidationError | Посмотрите field и code. Исправьте данные до отправки. |
 | ValtyRpcError | Проверьте code и retryAfterMs. При RateLimited дождитесь окончания паузы. |
@@ -272,8 +280,3 @@ npm pack
 ## Нумерация релизов
 
 В версии `X.Y.Z` числа обозначают поколение SDK, Layer схемы и номер сборки. Перед тестами и упаковкой один раз выполните `npm run release`. Скрипт читает активную схему Typikon, увеличивает Z на том же Layer и сбрасывает Z при смене Layer. Команда `npm run release -- --major` увеличивает X и сбрасывает Z. Сборка и повторная упаковка сохраняют версию. Фиксируйте точную версию npm под Layer сервера.
-
-
-## Сервисные аккаунты в Layer 18
-
-Метод `await client.user.get(99900)` возвращает профиль Valty. Допустимы положительные ID меньше 100000. Определяйте тип по `kind`. Для Service возможны Available и Deleted, метка warning отсутствует. Номер `990200` можно найти при разрешённом поиске. Префикс 990 зарезервирован, вход по SMS и QR для таких аккаунтов закрыт. Ошибка `Forbidden` (12) означает, что аккаунту запрещено действие. Не повторяйте запрос автоматически.

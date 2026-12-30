@@ -1,6 +1,6 @@
 {
   "name": "@valty-sdk/web",
-  "version": "2.18.0",
+  "version": "2.18.1",
   "description": "Valty Web SDK — typed browser client for Valty",
   "license": "MIT OR Apache-2.0",
   "type": "module",
@@ -29,7 +29,8 @@
     "generate": "node scripts/generate.mjs",
     "build": "node scripts/build.mjs",
     "test": "npm run build && tsc --noEmit --strict --module nodenext --target es2022 --lib esnext,dom test/types.ts && node --test test/*.test.mjs",
-    "prepack": "npm run build"
+    "check:public": "node scripts/check-public.mjs",
+    "prepack": "npm run build && npm run check:public"
   },
   "devDependencies": {
     "fake-indexeddb": "6.2.9",

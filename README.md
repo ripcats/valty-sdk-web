@@ -2,7 +2,7 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **2.18.0** · Layer 18 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.18.1** · Layer 18 · TypeScript · WebAssembly
 
 Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 22 RPCs are typed. The package has no runtime dependencies.
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.18.0
+npm install --save-exact @valty-sdk/web@2.18.1
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -58,9 +58,15 @@ Remove `url` and `pinnedServerKey`. Omit `dc` or pass `dc: 1`. Only DC1 is regis
 
 Keep the app ID, namespace, origin and storage unchanged. The SDK migrates the official SDK 1 session to DC1 on first access. Custom endpoints are excluded.
 
+The WASM client embeds this public Ed25519 verification key for DC1 (hex)
+
+```text
+58cfdfe5b670ca00b2d228ed8d269467ce4b8819c07b6109d9418bb995cc7f92
+```
+
 ## Sign in or create an account
 
-Run this flow only if `client.authorized` is false. Keep the handle from the first step until the user enters the five-digit code. Keep the code as a string to preserve leading zeroes. The server allows registration through trusted apps only.
+Run this flow only if `client.authorized` is false. Keep the handle from the first step until the user enters the five-digit code. Keep the code as a string to preserve leading zeroes.
 
 ```ts
 async function signIn(
@@ -95,7 +101,7 @@ Include the country code. The SDK removes common formatting, rejects letters, tr
 ```ts
 import { utils } from "@valty-sdk/web";
 
-utils.normalizePhone("+7 (999) 123-45-67"); // "79991234567"
+utils.normalizePhone("+1 (202) 555-0142"); // "12025550142"
 utils.normalizeCode("01 234");              // "01234"
 utils.isValidPhone("+7abc");                // false
 ```
@@ -211,9 +217,10 @@ off();
 Use raw.invoke for typed calls without normalization. Use raw.request to inspect binary results and handle RPC errors directly.
 
 ```ts
-const user = await client.raw.invoke("user.get", { user_id: 108658 });
+const { user_id } = await client.user.getMe();
+const user = await client.raw.invoke("user.get", { user_id });
 
-const data = client.raw.encode("user.get", { user_id: 108658 });
+const data = client.raw.encode("user.get", { user_id });
 const reply = await client.raw.request("user.get", data);
 
 if (reply.ok) {
@@ -234,6 +241,7 @@ For manual sign-in through raw methods, call `client.raw.authorize()` after the 
 | WebSocket fails to connect | Check HTTPS, DC1 and the JS and WASM versions. DC1 uses `wss://api.ripcats.pw:20543/`. |
 | WASM fails to load | Serve both files below with MIME `application/wasm`. Update JS and WASM together. |
 | UnsupportedLayer | Match the SDK to the server layer and invalidate cached assets. |
+| Forbidden | The operation is not permitted. Do not retry automatically. |
 | InvalidAppCredentials | Verify that app.id and app.hash belong to the same registered app. |
 | ValtyValidationError | Inspect field and code. Correct the input before retrying. |
 | ValtyRpcError | Check code and retryAfterMs. For RateLimited wait before retrying. |
@@ -272,8 +280,3 @@ The tests cover the public types, input validation, storage, ordered updates and
 ## Release numbering
 
 `X.Y.Z` identifies the SDK generation, schema Layer and build. Run `npm run release` once per release before testing and packing. It reads the active Typikon schema, increments Z on the same Layer and resets Z to zero on a new Layer. Use `npm run release -- --major` to increment X and reset Z. Ordinary builds and repacking preserve the version. Pin the exact npm version for your server Layer.
-
-
-## Service accounts in Layer 18
-
-Use `await client.user.get(99900)` to read the Valty profile. Positive IDs below 100000 are valid. Check `kind` to identify a Service. Its status is Available or Deleted and it has no warning. Phone lookup for `990200` depends on privacy settings. The 990 prefix is reserved. Service accounts cannot sign in by SMS or QR. A `Forbidden` (12) error means the account cannot perform the operation. Do not retry automatically.

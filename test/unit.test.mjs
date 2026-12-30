@@ -16,7 +16,7 @@ import { Synchronizer } from "../dist/sync.js";
 import { Events } from "../dist/events.js";
 import { methods } from "../dist/methods.js";
 import { readFileSync } from "node:fs";
-const app = { id: 6, hash: "B".repeat(44), version: "1.0" };
+const app = { id: 42, hash: "B".repeat(44), version: "1.0" };
 test("RPC surface follows the schema", () => {
   const c = new ValtyClient({ app });
   const schema = readFileSync("schemas/layer-18.typ", "utf8");
@@ -39,11 +39,11 @@ test("RPC surface follows the schema", () => {
 });
 test("reject malformed inputs before encoding", () => {
   for (const phone of [
-    "+7 (999) 123-45-67",
-    "  +7\u00a0999 123 45 67  ",
-    "79991234567",
+    "+1 (202) 555-0142",
+    "  +1\u00a0202 555 0142  ",
+    "12025550142",
   ])
-    assert.equal(utils.normalizePhone(phone), "79991234567");
+    assert.equal(utils.normalizePhone(phone), "12025550142");
   for (const bad of [
     "0",
     "01234",
@@ -61,8 +61,8 @@ test("reject malformed inputs before encoding", () => {
     assert.equal(utils.isValidPhone(bad), false);
   assert.equal(utils.normalizeCode(" 01 234 "), "01234");
   assert.throws(() => utils.normalizeCode("12A34"), ValtyValidationError);
-  assert.deepEqual(normalize("user.get", "100001"), { user_id: 100001 });
-  assert.deepEqual(normalize("user.get", 99900), { user_id: 99900 });
+  assert.deepEqual(normalize("user.get", "42"), { user_id: 42 });
+  assert.deepEqual(normalize("user.get", 1), { user_id: 1 });
   assert.throws(() => normalize("user.get", 0), ValtyValidationError);
   assert.deepEqual(
     normalize("user.updateMe", { first_name: "  Alex ", last_name: " " }),
@@ -85,9 +85,9 @@ test("reject malformed inputs before encoding", () => {
   ])
     assert.throws(() => normalize(method, input), ValtyValidationError);
 });
-const user = { kind: 0, status: 0, user_id: 100000, first_name: "A" };
+const user = { kind: 0, status: 0, user_id: 7, first_name: "A" };
 const session = {
-  user_id: 100000,
+  user_id: 7,
   session_id: new Uint8Array(16),
   sealed_session: new Uint8Array(49),
 };
@@ -214,7 +214,7 @@ test("Layer 13 cache keeps credentials but reboots profile and cursor", async ()
   const vault = new Vault(store, "old");
   await vault.save({
     session,
-    snapshot: { revision: 88n, user: { user_id: 100000, first_name: "old" } },
+    snapshot: { revision: 88n, user: { user_id: 7, first_name: "old" } },
   });
   assert.deepEqual(await vault.load(), { session });
   await vault.save({
@@ -234,18 +234,18 @@ test("Rust User payloads preserve Scam=0, Fake and the service badge", async () 
   } = await import("@valty-sdk/web/core");
   const wasm = (name) => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
   await initValtyProtocol(wasm("protocol"), wasm("layer"));
-  // Layer 18 fixtures encoded by the server's TypikonCodec.
+  // Synthetic Layer 18 profiles for decoding tests.
   const fixtures = [
     [
-      "5bb44d2e62b4362ca086010002000000000000000000000000000000000100000000000000000556616c74790000",
+      "5bb44d2e62b4362c07000000020000000000000000000000000000000001000000000000000005416c6963650000",
       AccountWarning.Scam,
     ],
     [
-      "5bb44d2e62b4362ca086010002000000000000000000000000000000000101000000000000000556616c74790000",
+      "5bb44d2e62b4362c07000000020000000000000000000000000000000001010000000000000005416c6963650000",
       AccountWarning.Fake,
     ],
     [
-      "5bb44d2e62b4362ca0860100020000000000000000000000000000000101000556616c74790000",
+      "5bb44d2e62b4362c070000000200000000000000000000000000000001010005416c6963650000",
       undefined,
     ],
   ];
@@ -290,7 +290,7 @@ test("DC1 is fixed at both SDK levels", async () => {
   for (const dc of [0, 2, 1.5, 65537, NaN]) {
     assert.throws(() => new ValtyProtocolClient(0, undefined, dc), /UnknownDC/);
     assert.throws(
-      () => ValtyHandshake.start(6, app.hash, "1.0", "Web", "Linux", "en", dc),
+      () => ValtyHandshake.start(42, app.hash, "1.0", "Web", "Linux", "en", dc),
       /UnknownDC/,
     );
   }
@@ -300,8 +300,8 @@ test("DC1 is fixed at both SDK levels", async () => {
 test("v1 DC1 storage moves once and logout cannot restore stale credentials", async () => {
   const { legacyDC1StorageKey } = await import("../dist/storage.js");
   for (const store of [new MemoryStorage(), new IndexedDBStorage()]) {
-    const old = legacyDC1StorageKey(6, "test");
-    const key = JSON.stringify(["valty", 1, 6, "test"]);
+    const old = legacyDC1StorageKey(42, "test");
+    const key = JSON.stringify(["valty", 1, 42, "test"]);
     const v = new Vault(store, key, old);
     await new Vault(store, old).save({ session, snapshot });
     assert.deepEqual(await v.load(), { session, snapshot });

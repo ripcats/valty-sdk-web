@@ -8,5 +8,5 @@ test("the published WASM modules load and encode Layer 18", async () => {
   await initValtyProtocol(wasm("protocol"), wasm("layer"));
   assert.equal(protocolLimits.layerVersion(), 18);
   assert.equal(encodeRequest("user.getMe").length, 0);
-  assert.ok(encodeRequest("user.get", { user_id: 100001 }).length > 0);
+  assert.ok(encodeRequest("user.get", { user_id: 42 }).length > 0);
 });
