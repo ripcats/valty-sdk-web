@@ -2,9 +2,9 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **2.14.1** · Layer 14 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.15.0** · Layer 15 · TypeScript · WebAssembly
 
-Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 18 RPCs are typed. The package has no runtime dependencies.
+Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 21 RPCs are typed. The package has no runtime dependencies.
 
 [Quick start](#start) · [Sign in](#auth) · [Storage](#storage) · [RPCs](#rpc) · [Events](#events) · [Raw API](#raw) · [Troubleshooting](#errors)
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.14.1
+npm install --save-exact @valty-sdk/web@2.15.0
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -100,6 +100,29 @@ utils.normalizeCode("01 234");              // "01234"
 utils.isValidPhone("+7abc");                // false
 ```
 
+## QR sign-in
+
+On the new device call this after connect(). Supply your own QR renderer. It receives a new link every 30 seconds. To cancel, call controller.abort() to close the connection.
+
+```ts
+const controller = new AbortController();
+const session = await desktop.auth.loginWithQR({
+  signal: controller.signal,
+  onQR: ({ url, expiresAt }) => renderQRCode(url, Number(expiresAt) * 1000),
+});
+```
+
+On the signed-in device, display the app, device and optional location. Only approve a login you started yourself.
+
+```ts
+const preview = await phone.auth.previewQR(scannedUrl);
+if (await confirmLogin(preview)) {
+  await phone.auth.acceptQR(scannedUrl);
+}
+```
+
+The SDK handles `auth.loginAccepted`, saves AuthSession and starts sync. Keep the one-time link out of logs. Scan a new code on `LoginTokenInvalid`. Use a trusted session on `SessionTooFresh`.
+
 <a id="storage"></a>
 
 ## Sessions and storage
@@ -133,7 +156,7 @@ Each group is available on `client`. Empty requests take no arguments. Binary fi
 | API | RPC |
 |---|---|
 | `system` | `ping` |
-| `auth` | `sendCode`, `verifyCode`, `signUp` |
+| `auth` | `sendCode`, `verifyCode`, `signUp`, `createLoginToken`, `previewLoginToken`, `acceptLoginToken` |
 | `session` | `resume` |
 | `sessions` | `list`, `revoke`, `revokeAll` |
 | `user` | `getMe`, `get`, `resolvePhone`, `updateMe` |
@@ -226,7 +249,7 @@ const wasm = {
 ```
 
 
-## Profiles in Layer 14
+## Profiles in Layer 15
 
 Use `kind` for User, Bot or Service and `status` for Available, Frozen or Deleted. Show the badge when `user.verified === true`. Deleted accounts display as Deleted account without a surname, phone or badges.
 

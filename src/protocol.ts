@@ -1,20 +1,21 @@
 /** Browser package entry point. The core and the Layer codec have separate WASM modules. */
 import { initValtyProtocol as initCore, registerErrorNames, protocolLimits } from "./core.js";
 import initLayer, { encode_request, decode_payload } from "./valty_layer_wasm.js";
-import * as L from "./layer-14.js";
+import * as L from "./layer-15.js";
 export * from "./core.js";
-export * from "./layer-14.js";
+export * from "./layer-15.js";
 
 registerErrorNames(L.ErrorCode);
 
 export async function initValtyProtocol(coreUrl?: RequestInfo | URL, layerUrl?: RequestInfo | URL) {
   await Promise.all([initCore(coreUrl), initLayer({ module_or_path: layerUrl })]);
-  if (protocolLimits.layerVersion() !== 14) throw new Error("Expected Layer 14");
+  if (protocolLimits.layerVersion() !== 15) throw new Error("Expected Layer 15");
 }
 
 import type { Requests, Responses } from "./methods.js";
 export type { Requests, Responses } from "./methods.js";
 export type Payloads = Responses & {
+  "auth.loginAccepted": L.AuthSession;
   "sync.update": L.Update;
   "sessions.revoked": undefined;
   "system.pushReady": undefined;
@@ -96,6 +97,7 @@ export function decodePayload<M extends keyof Payloads>(method: M, data: Uint8Ar
         ? { kind: "Success", session: session(value.Success.session) }
         : { kind: "SignupRequired", details: value.SignupRequired.details };
       break;
+    case "auth.loginAccepted":
     case "auth.signUp": value = session(value); break;
     case "session.resume": value = L.SessionResumeResult[value as keyof typeof L.SessionResumeResult]; break;
     case "system.ping": value.data = new Uint8Array(value.data); break;

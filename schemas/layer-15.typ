@@ -1,4 +1,4 @@
-#[version(14)]
+#[version(15)]
 
 #[cid(2de5ee7f92e64fcc)]
 struct AuthSendCodeRequest {
@@ -38,6 +38,29 @@ struct AuthSession {
     user_id: u32,
     session_id: bytes[16],
     sealed_session: Vec<u8> #[exact_len(49)]
+}
+
+#[cid(3f9da0dc00e574ad)]
+struct AuthLoginToken {
+    token: bytes[32],
+    expires_at: u64
+}
+
+#[cid(8fab30466cf247ad)]
+struct AuthPreviewLoginTokenRequest {
+    token: bytes[32]
+}
+
+#[cid(7087fb53349ef32f)]
+struct AuthAcceptLoginTokenRequest {
+    token: bytes[32]
+}
+
+#[cid(b53fd5da7276b5a6)]
+struct AuthLoginTokenPreview {
+    app: SessionApp,
+    device: Device,
+    location: Optional<String>
 }
 
 enum AccountKind {
@@ -168,7 +191,9 @@ enum ErrorCode {
     InternalError = 6,
     CodeExpired = 7,
     SessionTooNew = 8,
-    UserNotFound = 9
+    UserNotFound = 9,
+    LoginTokenInvalid = 10,
+    SessionTooFresh = 11
 }
 
 #[cid(cf014f1456f9da22)]
@@ -225,6 +250,9 @@ struct AccountSetPrivacyRequest {
 
 functions {
     system.ping: SystemPingRequest -> SystemPingResponse;
+    auth.createLoginToken: Empty -> AuthLoginToken;
+    auth.previewLoginToken: AuthPreviewLoginTokenRequest -> AuthLoginTokenPreview;
+    auth.acceptLoginToken: AuthAcceptLoginTokenRequest -> Empty;
     auth.sendCode: AuthSendCodeRequest -> AuthCodeSent;
     auth.verifyCode: AuthVerifyCodeRequest -> AuthVerifyResult;
     auth.signUp: AuthSignUpRequest -> AuthSession;

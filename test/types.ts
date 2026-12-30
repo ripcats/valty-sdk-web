@@ -31,3 +31,12 @@ new ValtyClient({ app, url: "wss://example.org/" });
 new ValtyClient({ app, pinnedServerKey: new Uint8Array(32) });
 // @ts-expect-error No caller-selected handshake key.
 new ValtyProtocolClient().finishHandshake(new Uint8Array(), new Uint8Array(32));
+client.auth.loginWithQR({
+  onQR: ({ url, expiresAt }) => {
+    const a: string = url;
+    const b: bigint = expiresAt;
+  },
+});
+client.auth.previewQR("valty://login?token=...");
+client.auth.acceptQR("valty://login?token=...");
+client.on("auth.loginAccepted", (session) => session.session_id);

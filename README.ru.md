@@ -2,9 +2,9 @@
 
 [English](https://www.npmjs.com/package/@valty-sdk/web) · **Русский**
 
-`@valty-sdk/web` · **2.14.1** · Layer 14 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.15.0** · Layer 15 · TypeScript · WebAssembly
 
-Браузерный клиент Valty с отдельным соединением для каждого аккаунта. SDK устанавливает защищённое соединение, отправляет запросы, восстанавливает вход и применяет обновления по порядку. Все 18 RPC типизированы. Пакет не требует дополнительных библиотек во время работы.
+Браузерный клиент Valty с отдельным соединением для каждого аккаунта. SDK устанавливает защищённое соединение, отправляет запросы, восстанавливает вход и применяет обновления по порядку. Все 21 RPC типизированы. Пакет не требует дополнительных библиотек во время работы.
 
 [Быстрый старт](#start) · [Вход](#auth) · [Хранение](#storage) · [Методы](#rpc) · [События](#events) · [Низкий уровень](#raw) · [Ошибки](#errors)
 
@@ -12,7 +12,7 @@
 ## Быстрый старт
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.14.1
+npm install --save-exact @valty-sdk/web@2.15.0
 ```
 
 Нужен браузер с поддержкой ES-модулей, WebAssembly и WebSocket. Открывайте приложение по **HTTPS**. Передайте числовой ID и хэш Base64URL, выданные вашему приложению. В поле version укажите версию своего клиента.
@@ -100,6 +100,29 @@ utils.normalizeCode("01 234");              // "01234"
 utils.isValidPhone("+7abc");                // false
 ```
 
+## Вход по QR
+
+На подключаемом устройстве вызовите метод после connect(). Передайте свою функцию отрисовки QR. Она получит новую ссылку через 30 секунд. Для отмены вызовите controller.abort(), соединение закроется.
+
+```ts
+const controller = new AbortController();
+const session = await desktop.auth.loginWithQR({
+  signal: controller.signal,
+  onQR: ({ url, expiresAt }) => renderQRCode(url, Number(expiresAt) * 1000),
+});
+```
+
+На авторизованном устройстве покажите сведения о приложении, устройстве и доступную геолокацию. Подтверждайте только вход, который вы сами начали.
+
+```ts
+const preview = await phone.auth.previewQR(scannedUrl);
+if (await confirmLogin(preview)) {
+  await phone.auth.acceptQR(scannedUrl);
+}
+```
+
+SDK принимает `auth.loginAccepted`, сохраняет AuthSession и запускает синхронизацию. Секретная ссылка содержит одноразовый токен, не пишите её в лог. При `LoginTokenInvalid` отсканируйте свежий код. При `SessionTooFresh` используйте доверенное устройство.
+
 <a id="storage"></a>
 
 ## Сессии и хранение
@@ -133,7 +156,7 @@ utils.isValidPhone("+7abc");                // false
 | API | RPC |
 |---|---|
 | `system` | `ping` |
-| `auth` | `sendCode`, `verifyCode`, `signUp` |
+| `auth` | `sendCode`, `verifyCode`, `signUp`, `createLoginToken`, `previewLoginToken`, `acceptLoginToken` |
 | `session` | `resume` |
 | `sessions` | `list`, `revoke`, `revokeAll` |
 | `user` | `getMe`, `get`, `resolvePhone`, `updateMe` |
@@ -226,7 +249,7 @@ const wasm = {
 ```
 
 
-## Профиль в Layer 14
+## Профиль в Layer 15
 
 Поле `kind` различает User, Bot и Service. Поле `status` принимает Available, Frozen или Deleted. Показывайте галочку при `user.verified === true`. У Deleted отображается Deleted account без фамилии, номера и меток.
 

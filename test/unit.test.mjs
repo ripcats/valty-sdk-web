@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 const app = { id: 6, hash: "B".repeat(44), version: "1.0" };
 test("RPC surface follows the schema", () => {
   const c = new ValtyClient({ app });
-  const schema = readFileSync("schemas/layer-14.typ", "utf8");
+  const schema = readFileSync("schemas/layer-15.typ", "utf8");
   assert.deepEqual(
     methods,
     [...schema.matchAll(/^\s*(\w+\.\w+):/gm)].map((m) => m[1]),
@@ -232,7 +232,7 @@ test("Rust User payloads preserve Scam=0, Fake and the service badge", async () 
   } = await import("@valty-sdk/web/core");
   const wasm = (name) => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
   await initValtyProtocol(wasm("protocol"), wasm("layer"));
-  // Layer 14 fixtures encoded by the server's TypikonCodec.
+  // Layer 15 fixtures encoded by the server's TypikonCodec.
   const fixtures = [
     [
       "5bb44d2e62b4362ca086010002000000000000000000000000000000000100000000000000000556616c74790000",
@@ -307,4 +307,21 @@ test("v1 DC1 storage moves once and logout cannot restore stale credentials", as
     await v.clear();
     assert.equal(await v.load(), undefined);
   }
+});
+
+test("QR URLs require canonical unpadded Base64URL and exactly 32 bytes", async () => {
+  const { loginURL, parseLoginURL } = await import("../dist/qr.js");
+  const token = new Uint8Array(32).fill(255);
+  const url = loginURL(token);
+  assert.equal(url.length, 63);
+  assert.deepEqual(parseLoginURL(url).token, token);
+  for (const wrong of [
+    url + "=",
+    url + "#x",
+    url.slice(0, -1),
+    url.slice(0, -1) + "9",
+    url.replace("valty:", "https:"),
+    url.replace("login", "login@evil"),
+  ])
+    assert.throws(() => parseLoginURL(wrong), ValtyValidationError);
 });

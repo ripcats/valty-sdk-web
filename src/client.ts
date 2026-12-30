@@ -1,3 +1,4 @@
+import { loginURL, parseLoginURL, type LoginWithQROptions } from "./qr.js";
 import {
   ValtyWebSocketClient,
   HandshakeFailure,
@@ -14,7 +15,7 @@ import {
   type SessionsRevokeAllRequest,
   SessionResumeResult,
   type SessionResumeRequest,
-} from "./layer-14.js";
+} from "./layer-15.js";
 import { Events, type ValtyEvents } from "./events.js";
 import { type Method, type Input, normalize } from "./normalize.js";
 import {
@@ -76,7 +77,13 @@ type API = {
     ) => Promise<Responses[M]>;
   };
 };
-export interface ValtyClient extends API {}
+export interface ValtyClient extends API {
+  readonly auth: API["auth"] & {
+    loginWithQR(options: LoginWithQROptions): Promise<AuthSession>;
+    previewQR(url: string): Promise<Responses["auth.previewLoginToken"]>;
+    acceptQR(url: string): Promise<void>;
+  };
+}
 let initialization: Promise<void> | undefined;
 function load(wasm?: ValtyOptions["wasm"]) {
   return (initialization ??= initValtyProtocol(wasm?.core, wasm?.layer).catch(
@@ -115,6 +122,11 @@ export class ValtyClient {
   private consumer?: Synchronizer;
   private edits = Promise.resolve();
   private authentication = false;
+  private qr?: {
+    resolve: (session: AuthSession) => void;
+    reject: (error: unknown) => void;
+    stop: () => void;
+  };
   private manual = false;
 
   constructor(options: ValtyOptions) {
@@ -161,6 +173,53 @@ export class ValtyClient {
       const groups = this as unknown as Record<string, Record<string, unknown>>;
       (groups[group] ??= {})[name] = (arg?: unknown) => this.call(method, arg);
     }
+    Object.assign(this.auth, {
+      loginWithQR: (options: LoginWithQROptions) => this.loginWithQR(options),
+      previewQR: async (url: string) =>
+        this.auth.previewLoginToken(parseLoginURL(url)),
+      acceptQR: async (url: string) =>
+        this.auth.acceptLoginToken(parseLoginURL(url)),
+    });
+  }
+
+  private async loginWithQR({
+    onQR,
+    signal,
+  }: LoginWithQROptions): Promise<AuthSession> {
+    if (!this.online) throw new ValtyTransportError("Not connected");
+    if (this.authentication || this.signedIn || this.qr)
+      throw new ValtyProtocolError("Authentication already active");
+    signal?.throwIfAborted();
+    return new Promise<AuthSession>((resolve, reject) => {
+      let timer: ReturnType<typeof setTimeout>;
+      const stop = () => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", abort);
+      };
+      const abort = () => {
+        reject(signal?.reason);
+        this.close();
+      };
+      const attempt = (this.qr = { resolve, reject, stop });
+      signal?.addEventListener("abort", abort, { once: true });
+      const refresh = async () => {
+        if (this.qr !== attempt || this.signedIn) return;
+        try {
+          const { token, expires_at } = await this.invoke(
+            "auth.createLoginToken",
+            undefined,
+          );
+          if (this.qr !== attempt || this.signedIn) return;
+          timer = setTimeout(refresh, 30_000);
+          await onQR({ url: loginURL(token), expiresAt: expires_at });
+        } catch (e) {
+          if (this.qr !== attempt || this.signedIn) return;
+          reject(e);
+          this.close();
+        }
+      };
+      void refresh();
+    });
   }
 
   get connected() {
@@ -265,6 +324,9 @@ export class ValtyClient {
     this.online = false;
     this.signedIn = false;
     this.authentication = false;
+    this.qr?.stop();
+    this.qr?.reject(error);
+    this.qr = undefined;
     this.consumer?.stop();
     this.consumer = undefined;
     this.socket?.close();
@@ -343,8 +405,13 @@ export class ValtyClient {
       method === "session.resume" ||
       method === "auth.verifyCode" ||
       method === "auth.signUp";
+    if (
+      method === "auth.createLoginToken" &&
+      (this.qr || this.authentication || this.signedIn)
+    )
+      throw new ValtyProtocolError("Authentication already active");
     if (auth) {
-      if (this.authentication || this.signedIn)
+      if (this.authentication || this.signedIn || this.qr)
         throw new ValtyProtocolError("Authentication already active");
       this.authentication = true;
     }
@@ -489,7 +556,25 @@ export class ValtyClient {
     this.events.emit(u.event.kind, u.event);
   }
   private push(method: string, data: Uint8Array) {
-    if (method === "sessions.revoked") {
+    if (method === "auth.loginAccepted") {
+      if (this.signedIn) throw new ValtyProtocolError("Unexpected login push");
+      const session = decodePayload(method, data);
+      const gen = this.generation;
+      const attempt = this.qr;
+      attempt?.stop();
+      this.checkpoint = { session: structuredClone(session) };
+      void this.authorize(gen, session.sealed_session)
+        .then(() => {
+          if (gen !== this.generation) return;
+          this.qr = undefined;
+          attempt?.resolve(session);
+          this.events.emit(method, structuredClone(session));
+        })
+        .catch((e) => {
+          attempt?.reject(e);
+          this.events.emit("error", e);
+        });
+    } else if (method === "sessions.revoked") {
       decodePayload(method, data);
       void this.revoked().catch((e) => this.events.emit("error", e));
     } else if (method === "system.pushReady")

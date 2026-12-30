@@ -1,6 +1,6 @@
 {
   "name": "@valty-sdk/web",
-  "version": "2.14.1",
+  "version": "2.15.0",
   "description": "Valty Web SDK — typed browser client for Valty",
   "license": "MIT OR Apache-2.0",
   "type": "module",

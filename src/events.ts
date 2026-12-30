@@ -1,4 +1,4 @@
-import type { User, Update, Event } from "./layer-14.js";
+import type { AuthSession, User, Update, Event } from "./layer-15.js";
 import type { ValtyError } from "./errors.js";
 export type ValtyEvents = {
   connected: undefined;
@@ -6,6 +6,7 @@ export type ValtyEvents = {
   reconnecting: undefined;
   authorized: undefined;
   error: unknown;
+  "auth.loginAccepted": AuthSession;
   "system.pushReady": undefined;
   "sessions.revoked": undefined;
   "sync.update": Update;

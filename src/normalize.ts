@@ -88,6 +88,10 @@ export function normalize(method: Method, value: unknown): unknown {
           typeof value === "string" ? value : (r.phone as string),
         ),
       };
+    case "auth.previewLoginToken":
+    case "auth.acceptLoginToken":
+      exact("token", 32);
+      return { token: r.token };
     case "auth.verifyCode":
       exact("code_handle", 32);
       return { ...r, code: normalizeCode(r.code as string) };

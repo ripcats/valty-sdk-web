@@ -1,8 +1,11 @@
-// Generated from layer-14.typ by scripts/generate.mjs
-// SHA256 6759223b9fb6476e148f921c5992d8e3a7de581f989e5bc01711c9ffad75d985
-import type * as L from "./layer-14.js";
+// Generated from layer-15.typ by scripts/generate.mjs
+// SHA256 ad3bd214556a4050233e9e4e845d5925226999e84849b861869606212ad6f322
+import type * as L from "./layer-15.js";
 export type Requests = {
   "system.ping": L.SystemPingRequest;
+  "auth.createLoginToken": undefined;
+  "auth.previewLoginToken": L.AuthPreviewLoginTokenRequest;
+  "auth.acceptLoginToken": L.AuthAcceptLoginTokenRequest;
   "auth.sendCode": L.AuthSendCodeRequest;
   "auth.verifyCode": L.AuthVerifyCodeRequest;
   "auth.signUp": L.AuthSignUpRequest;
@@ -23,6 +26,9 @@ export type Requests = {
 };
 export type Responses = {
   "system.ping": L.SystemPingResponse;
+  "auth.createLoginToken": L.AuthLoginToken;
+  "auth.previewLoginToken": L.AuthLoginTokenPreview;
+  "auth.acceptLoginToken": undefined;
   "auth.sendCode": L.AuthCodeSent;
   "auth.verifyCode": L.AuthVerifyResult;
   "auth.signUp": L.AuthSession;
@@ -43,6 +49,9 @@ export type Responses = {
 };
 export const methods = [
   "system.ping",
+  "auth.createLoginToken",
+  "auth.previewLoginToken",
+  "auth.acceptLoginToken",
   "auth.sendCode",
   "auth.verifyCode",
   "auth.signUp",
