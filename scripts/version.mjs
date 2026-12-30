@@ -26,7 +26,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const lock = JSON.parse(read("package-lock.json"));
   if (lock.version !== old || lock.packages[""].version !== old) throw Error("Stale lockfile");
   pkg.version = lock.version = lock.packages[""].version = version;
-  const docs = ["README.md", "README.ru.md", "HANDOFF.md"].map(path => [
+  const docs = ["README.md", "README.ru.md"].map(path => [
     path, read(path).replaceAll(old, version).replace("· Layer " + old.split(".")[1] + " ·", "· Layer " + number + " ·")
   ]);
   for (const [path, data] of [["package.json", pkg], ["package-lock.json", lock]]) {

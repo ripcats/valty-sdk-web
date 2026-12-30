@@ -2,7 +2,7 @@
 
 [English](https://www.npmjs.com/package/@valty-sdk/web) · **Русский**
 
-`@valty-sdk/web` · **2.14.0** · Layer 14 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.14.1** · Layer 14 · TypeScript · WebAssembly
 
 Браузерный клиент Valty с отдельным соединением для каждого аккаунта. SDK устанавливает защищённое соединение, отправляет запросы, восстанавливает вход и применяет обновления по порядку. Все 18 RPC типизированы. Пакет не требует дополнительных библиотек во время работы.
 
@@ -12,7 +12,7 @@
 ## Быстрый старт
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.14.0
+npm install --save-exact @valty-sdk/web@2.14.1
 ```
 
 Нужен браузер с поддержкой ES-модулей, WebAssembly и WebSocket. Открывайте приложение по **HTTPS**. Передайте числовой ID и хэш Base64URL, выданные вашему приложению. В поле version укажите версию своего клиента.
