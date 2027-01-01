@@ -1,3 +1,4 @@
+import { layer } from "../scripts/version.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
@@ -19,7 +20,7 @@ import { readFileSync } from "node:fs";
 const app = { id: 42, hash: "B".repeat(44), version: "1.0" };
 test("RPC surface follows the schema", () => {
   const c = new ValtyClient({ app });
-  const schema = readFileSync("schemas/layer-20.typ", "utf8");
+  const schema = readFileSync("schemas/" + layer + ".typ", "utf8");
   assert.deepEqual(
     methods,
     [...schema.matchAll(/^\s*(\w+\.\w+):/gm)].map((m) => m[1]),
@@ -340,7 +341,7 @@ test("QR URLs require canonical unpadded Base64URL and exactly 32 bytes", async 
     assert.throws(() => parseLoginURL(wrong), ValtyValidationError);
 });
 
-test("Layer 20 exposes distinct SMS verification errors", async () => {
+test("The active Layer exposes distinct SMS verification errors", async () => {
   const { ErrorCode } = await import("../dist/index.js");
   assert.equal(ErrorCode[13], "CodeInvalid");
   assert.equal(ErrorCode[14], "CodeHandleInvalid");

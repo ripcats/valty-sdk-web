@@ -283,4 +283,4 @@ npm test
 npm pack
 ```
 
-The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-19.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.
+The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-20.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.
