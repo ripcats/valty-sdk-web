@@ -1,4 +1,4 @@
-// Generated from layer-20.typ by valty-web-sdk/scripts/generate.mjs
+// Generated from layer-20.typ (generated bindings)
 // SHA256 701257036f8802f53643e48507ac86ab0652594995cc15cbc4e307dbcf904d19
 import type * as L from "./layer-20.js";
 export type Requests = {
