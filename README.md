@@ -2,7 +2,7 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **2.18.1** · Layer 18 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.19.0** · Layer 19 · TypeScript · WebAssembly
 
 Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 22 RPCs are typed. The package has no runtime dependencies.
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.18.1
+npm install --save-exact @valty-sdk/web@2.19.0
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -241,6 +241,10 @@ For manual sign-in through raw methods, call `client.raw.authorize()` after the 
 | WebSocket fails to connect | Check HTTPS, DC1 and the JS and WASM versions. DC1 uses `wss://api.ripcats.pw:20543/`. |
 | WASM fails to load | Serve both files below with MIME `application/wasm`. Update JS and WASM together. |
 | UnsupportedLayer | Match the SDK to the server layer and invalidate cached assets. |
+| InvalidCode | Local ValtyValidationError. Enter five digits. No RPC was sent. |
+| CodeInvalid | The server rejected the code. Retry with the same code_handle. |
+| CodeHandleInvalid | Discard code_handle and offer to request a new code. |
+| CodeExpired | The code expired. Offer to request a new one. |
 | Forbidden | The operation is not permitted. Do not retry automatically. |
 | InvalidAppCredentials | Verify that app.id and app.hash belong to the same registered app. |
 | ValtyValidationError | Inspect field and code. Correct the input before retrying. |
@@ -259,11 +263,15 @@ const wasm = {
 ```
 
 
-## Profiles in Layer 18
+## Profiles in Layer 19
 
 Use `kind` for User, Bot or Service and `status` for Available, Frozen or Deleted. Show the badge when `user.verified === true`. Deleted accounts display as Deleted account without a surname, phone or badges.
 
 Compare `user.warning === AccountWarning.Scam` or `user.warning === AccountWarning.Fake` explicitly. A truthiness check misses Scam because its value is 0. Replace the whole profile on ProfileUpdated.
+
+## Release numbering
+
+`X.Y.Z` identifies the SDK generation, schema Layer and build. Run `npm run release` once per release before testing and packing. It reads the active Typikon schema, increments Z on the same Layer and resets Z to zero on a new Layer. Use `npm run release -- --major` to increment X and reset Z. Ordinary builds and repacking preserve the version. Pin the exact npm version for your server Layer.
 
 ## Build and test
 
@@ -275,8 +283,4 @@ npm test
 npm pack
 ```
 
-The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-13.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.
-
-## Release numbering
-
-`X.Y.Z` identifies the SDK generation, schema Layer and build. Run `npm run release` once per release before testing and packing. It reads the active Typikon schema, increments Z on the same Layer and resets Z to zero on a new Layer. Use `npm run release -- --major` to increment X and reset Z. Ordinary builds and repacking preserve the version. Pin the exact npm version for your server Layer.
+The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-19.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.

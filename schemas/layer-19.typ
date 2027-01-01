@@ -1,4 +1,4 @@
-#[version(18)]
+#[version(19)]
 
 #[cid(2de5ee7f92e64fcc)]
 struct AuthSendCodeRequest {
@@ -194,7 +194,9 @@ enum ErrorCode {
     UserNotFound = 9,
     LoginHandleInvalid = 10,
     SessionTooFresh = 11,
-    Forbidden = 12
+    Forbidden = 12,
+    CodeInvalid = 13,
+    CodeHandleInvalid = 14
 }
 
 #[cid(cf014f1456f9da22)]

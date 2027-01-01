@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 const app = { id: 42, hash: "B".repeat(44), version: "1.0" };
 test("RPC surface follows the schema", () => {
   const c = new ValtyClient({ app });
-  const schema = readFileSync("schemas/layer-18.typ", "utf8");
+  const schema = readFileSync("schemas/layer-19.typ", "utf8");
   assert.deepEqual(
     methods,
     [...schema.matchAll(/^\s*(\w+\.\w+):/gm)].map((m) => m[1]),
@@ -234,7 +234,7 @@ test("Rust User payloads preserve Scam=0, Fake and the service badge", async () 
   } = await import("@valty-sdk/web/core");
   const wasm = (name) => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
   await initValtyProtocol(wasm("protocol"), wasm("layer"));
-  // Synthetic Layer 18 profiles for decoding tests.
+  // Synthetic Layer 19 profiles for decoding tests.
   const fixtures = [
     [
       "5bb44d2e62b4362c07000000020000000000000000000000000000000001000000000000000005416c6963650000",
@@ -327,4 +327,11 @@ test("QR URLs require canonical unpadded Base64URL and exactly 32 bytes", async 
     url.replace("login", "login@evil"),
   ])
     assert.throws(() => parseLoginURL(wrong), ValtyValidationError);
+});
+
+test("Layer 19 exposes distinct SMS verification errors", async () => {
+  const { ErrorCode } = await import("../dist/index.js");
+  assert.equal(ErrorCode[13], "CodeInvalid");
+  assert.equal(ErrorCode[14], "CodeHandleInvalid");
+  assert.equal(ErrorCode[7], "CodeExpired");
 });

@@ -1,5 +1,5 @@
-// Generated from layer-18.typ by scripts/generate.mjs
-// SHA256 07284da044bd879a40f51566810f53f4bf78e137e9fee0a92ce6f6c4244612e8
+// Generated from layer-19.typ by valty-web-sdk/scripts/generate.mjs
+// SHA256 62370d9c690c09086e892b5223ed3866387da0df0ba7df245a34e14e0723e65e
 export interface AuthSendCodeRequest {
   phone: string;
 }
@@ -170,6 +170,8 @@ export enum ErrorCode {
   LoginHandleInvalid = 10,
   SessionTooFresh = 11,
   Forbidden = 12,
+  CodeInvalid = 13,
+  CodeHandleInvalid = 14,
 }
 
 export interface SyncState {

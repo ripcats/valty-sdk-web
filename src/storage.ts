@@ -1,4 +1,4 @@
-import type { AuthSession, User } from "./layer-18.js";
+import type { AuthSession, User } from "./layer-19.js";
 import { ValtyStorageError } from "./errors.js";
 
 /** A key contains a single, complete session checkpoint. */
