@@ -1,6 +1,6 @@
-// Generated from layer-19.typ by valty-web-sdk/scripts/generate.mjs
-// SHA256 62370d9c690c09086e892b5223ed3866387da0df0ba7df245a34e14e0723e65e
-import type * as L from "./layer-19.js";
+// Generated from layer-20.typ by valty-web-sdk/scripts/generate.mjs
+// SHA256 701257036f8802f53643e48507ac86ab0652594995cc15cbc4e307dbcf904d19
+import type * as L from "./layer-20.js";
 export type Requests = {
   "system.ping": L.SystemPingRequest;
   "auth.confirmLogin": undefined;

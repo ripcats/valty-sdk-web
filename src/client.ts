@@ -15,7 +15,7 @@ import {
   type SessionsRevokeAllRequest,
   SessionResumeResult,
   type SessionResumeRequest,
-} from "./layer-19.js";
+} from "./layer-20.js";
 import { Events, type ValtyEvents } from "./events.js";
 import { type Method, type Input, normalize } from "./normalize.js";
 import {

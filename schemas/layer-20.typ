@@ -1,4 +1,4 @@
-#[version(19)]
+#[version(20)]
 
 #[cid(2de5ee7f92e64fcc)]
 struct AuthSendCodeRequest {
@@ -64,9 +64,8 @@ struct AuthLoginHandlePreview {
 }
 
 enum AccountKind {
-    User = 0,
-    Bot = 1,
-    Service = 2
+    Service = 0,
+    User = 1
 }
 
 enum AccountStatus {

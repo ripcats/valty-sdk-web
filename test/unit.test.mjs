@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 const app = { id: 42, hash: "B".repeat(44), version: "1.0" };
 test("RPC surface follows the schema", () => {
   const c = new ValtyClient({ app });
-  const schema = readFileSync("schemas/layer-19.typ", "utf8");
+  const schema = readFileSync("schemas/layer-20.typ", "utf8");
   assert.deepEqual(
     methods,
     [...schema.matchAll(/^\s*(\w+\.\w+):/gm)].map((m) => m[1]),
@@ -85,7 +85,7 @@ test("reject malformed inputs before encoding", () => {
   ])
     assert.throws(() => normalize(method, input), ValtyValidationError);
 });
-const user = { kind: 0, status: 0, user_id: 7, first_name: "A" };
+const user = { kind: 1, status: 0, user_id: 7, first_name: "A" };
 const session = {
   user_id: 7,
   session_id: new Uint8Array(16),
@@ -99,6 +99,14 @@ test("atomic storage, ordered clears and corrupt data", async () => {
     await a.save({ session, snapshot });
     assert.deepEqual(await a.load(), { session, snapshot });
     assert.equal(await b.load(), undefined);
+    const cached = JSON.parse(await storage.get("one"));
+    cached.user.kind = 2;
+    await storage.set("one", JSON.stringify(cached));
+    assert.deepEqual(await a.load(), { session });
+    delete cached.profileFormat;
+    cached.user.kind = 0;
+    await storage.set("one", JSON.stringify(cached));
+    assert.deepEqual(await a.load(), { session });
     await Promise.all([a.save({ session }), a.clear()]);
     assert.equal(await a.load(), undefined);
     await storage.set("one", "not JSON");
@@ -234,18 +242,21 @@ test("Rust User payloads preserve Scam=0, Fake and the service badge", async () 
   } = await import("@valty-sdk/web/core");
   const wasm = (name) => readFileSync("dist/valty_" + name + "_wasm_bg.wasm");
   await initValtyProtocol(wasm("protocol"), wasm("layer"));
-  // Synthetic Layer 19 profiles for decoding tests.
+  assert.equal(AccountKind.Service, 0);
+  assert.equal(AccountKind.User, 1);
+  assert.equal(AccountKind[2], undefined);
+  // Synthetic Layer 20 profiles for decoding tests.
   const fixtures = [
     [
-      "5bb44d2e62b4362c07000000020000000000000000000000000000000001000000000000000005416c6963650000",
+      "5bb44d2e62b4362c07000000010000000000000000000000000000000001000000000000000005416c6963650000",
       AccountWarning.Scam,
     ],
     [
-      "5bb44d2e62b4362c07000000020000000000000000000000000000000001010000000000000005416c6963650000",
+      "5bb44d2e62b4362c07000000010000000000000000000000000000000001010000000000000005416c6963650000",
       AccountWarning.Fake,
     ],
     [
-      "5bb44d2e62b4362c070000000200000000000000000000000000000001010005416c6963650000",
+      "5bb44d2e62b4362c070000000000000000000000000000000000000001010005416c6963650000",
       undefined,
     ],
   ];
@@ -257,7 +268,7 @@ test("Rust User payloads preserve Scam=0, Fake and the service badge", async () 
       "user.resolvePhone",
     ]) {
       const user = decodePayload(method, Buffer.from(hex, "hex"));
-      assert.equal(user.kind, AccountKind.Service);
+      assert.equal(user.kind, warning === undefined ? AccountKind.Service : AccountKind.User);
       assert.equal(user.status, AccountStatus.Available);
       assert.equal(user.warning, warning);
       assert.equal(user.verified, warning === undefined ? true : undefined);
@@ -329,7 +340,7 @@ test("QR URLs require canonical unpadded Base64URL and exactly 32 bytes", async 
     assert.throws(() => parseLoginURL(wrong), ValtyValidationError);
 });
 
-test("Layer 19 exposes distinct SMS verification errors", async () => {
+test("Layer 20 exposes distinct SMS verification errors", async () => {
   const { ErrorCode } = await import("../dist/index.js");
   assert.equal(ErrorCode[13], "CodeInvalid");
   assert.equal(ErrorCode[14], "CodeHandleInvalid");

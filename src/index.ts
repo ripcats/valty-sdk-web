@@ -9,6 +9,6 @@ export {
 export { utils } from "./normalize.js";
 export type { ValtyEvents } from "./events.js";
 export * from "./errors.js";
-export * from "./layer-19.js";
+export * from "./layer-20.js";
 export type { Requests, Responses } from "./methods.js";
 export type { LoginQR, LoginWithQROptions } from "./qr.js";

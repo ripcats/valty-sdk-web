@@ -1,4 +1,4 @@
-import type { AuthSession, User } from "./layer-19.js";
+import type { AuthSession, User } from "./layer-20.js";
 import { ValtyStorageError } from "./errors.js";
 
 /** A key contains a single, complete session checkpoint. */
@@ -83,7 +83,7 @@ export interface Checkpoint {
   snapshot?: Snapshot;
 }
 function decode(raw: string): Checkpoint {
-  const { id, userId, sealed, revision, user } = JSON.parse(raw);
+  const { id, userId, sealed, revision, user, profileFormat } = JSON.parse(raw);
   const bytes = (value: unknown, size: number) => {
     if (
       !Array.isArray(value) ||
@@ -104,9 +104,10 @@ function decode(raw: string): Checkpoint {
     typeof revision !== "string" ||
     !/^\d{1,20}$/.test(revision) ||
     BigInt(revision) > 0xffffffffffffffffn ||
-    // Older layers have no account metadata. Keep credentials, refresh the snapshot.
+    // Layer 20 changed account kind codes. Refresh only the cached profile.
+    profileFormat !== 2 ||
     user?.user_id !== userId ||
-    ![0, 1, 2].includes(user.kind) ||
+    ![0, 1].includes(user.kind) ||
     ![0, 1, 2].includes(user.status) ||
     (user.warning !== undefined && ![0, 1].includes(user.warning)) ||
     (user.verified !== undefined && user.verified !== true) ||
@@ -179,6 +180,7 @@ export class Vault {
       sealed: [...session.sealed_session],
       revision: snapshot?.revision.toString(),
       user: snapshot?.user,
+      profileFormat: 2,
     });
     return this.enqueue(() => this.store.set(this.key, value));
   }

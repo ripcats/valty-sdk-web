@@ -2,7 +2,7 @@
 
 [English](https://www.npmjs.com/package/@valty-sdk/web) · **Русский**
 
-`@valty-sdk/web` · **2.19.0** · Layer 19 · TypeScript · WebAssembly
+`@valty-sdk/web` · **2.20.0** · Layer 20 · TypeScript · WebAssembly
 
 Браузерный клиент Valty с отдельным соединением для каждого аккаунта. SDK устанавливает защищённое соединение, отправляет запросы, восстанавливает вход и применяет обновления по порядку. Все 22 RPC типизированы. Пакет не требует дополнительных библиотек во время работы.
 
@@ -12,7 +12,7 @@
 ## Быстрый старт
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.19.0
+npm install --save-exact @valty-sdk/web@2.20.0
 ```
 
 Нужен браузер с поддержкой ES-модулей, WebAssembly и WebSocket. Открывайте приложение по **HTTPS**. Передайте числовой ID и хэш Base64URL, выданные вашему приложению. В поле version укажите версию своего клиента.
@@ -263,9 +263,9 @@ const wasm = {
 ```
 
 
-## Профиль в Layer 19
+## Профиль в Layer 20
 
-Поле `kind` различает User, Bot и Service. Поле `status` принимает Available, Frozen или Deleted. Показывайте галочку при `user.verified === true`. У Deleted отображается Deleted account без фамилии, номера и меток.
+Поле `kind` различает Service (0) и User (1). Поле `status` принимает Available, Frozen или Deleted. Показывайте галочку при `user.verified === true`. У Deleted отображается Deleted account без фамилии, номера и меток.
 
 Проверяйте `user.warning === AccountWarning.Scam` или `user.warning === AccountWarning.Fake`. Проверка на истинность пропустит Scam со значением 0. При ProfileUpdated заменяйте профиль целиком.
 
