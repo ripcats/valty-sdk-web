@@ -1,4 +1,4 @@
-import type { AuthSession, User } from "./layer-20.js";
+import type { AuthSession, User } from "./layer-1.js";
 import { ValtyStorageError } from "./errors.js";
 
 /** A key contains a single, complete session checkpoint. */
@@ -104,7 +104,7 @@ function decode(raw: string): Checkpoint {
     typeof revision !== "string" ||
     !/^\d{1,20}$/.test(revision) ||
     BigInt(revision) > 0xffffffffffffffffn ||
-    // Layer 20 changed account kind codes. Refresh only the cached profile.
+    // Account kind codes changed. Refresh only the cached profile.
     profileFormat !== 2 ||
     user?.user_id !== userId ||
     ![0, 1].includes(user.kind) ||

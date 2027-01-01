@@ -2,7 +2,7 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **2.20.0** · Layer 20 · TypeScript · WebAssembly
+`@valty-sdk/web` · **3.1.0** · Layer 1 · TypeScript · WebAssembly
 
 Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 22 RPCs are typed. The package has no runtime dependencies.
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install --save-exact @valty-sdk/web@2.20.0
+npm install --save-exact @valty-sdk/web@3.1.0
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -263,7 +263,7 @@ const wasm = {
 ```
 
 
-## Profiles in Layer 20
+## Profiles in Layer 1
 
 Use `kind` for Service (0) or User (1) and `status` for Available, Frozen or Deleted. Show the badge when `user.verified === true`. Deleted accounts display as Deleted account without a surname, phone or badges.
 
@@ -283,4 +283,4 @@ npm test
 npm pack
 ```
 
-The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-20.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.
+The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-1.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.

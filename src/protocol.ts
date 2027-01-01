@@ -1,15 +1,15 @@
 /** Browser package entry point. The core and the Layer codec have separate WASM modules. */
 import { initValtyProtocol as initCore, registerErrorNames, protocolLimits } from "./core.js";
 import initLayer, { encode_request, decode_payload } from "./valty_layer_wasm.js";
-import * as L from "./layer-20.js";
+import * as L from "./layer-1.js";
 export * from "./core.js";
-export * from "./layer-20.js";
+export * from "./layer-1.js";
 
 registerErrorNames(L.ErrorCode);
 
 export async function initValtyProtocol(coreUrl?: RequestInfo | URL, layerUrl?: RequestInfo | URL) {
   await Promise.all([initCore(coreUrl), initLayer({ module_or_path: layerUrl })]);
-  if (protocolLimits.layerVersion() !== 20) throw new Error("Expected Layer 20");
+  if (protocolLimits.layerVersion() !== 1) throw new Error("Expected Layer 1");
 }
 
 import type { Requests, Responses } from "./methods.js";

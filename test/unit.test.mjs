@@ -246,7 +246,7 @@ test("Rust User payloads preserve Scam=0, Fake and the service badge", async () 
   assert.equal(AccountKind.Service, 0);
   assert.equal(AccountKind.User, 1);
   assert.equal(AccountKind[2], undefined);
-  // Synthetic Layer 20 profiles for decoding tests.
+  // Synthetic Layer 1 profiles for decoding tests.
   const fixtures = [
     [
       "5bb44d2e62b4362c07000000010000000000000000000000000000000001000000000000000005416c6963650000",

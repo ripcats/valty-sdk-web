@@ -9,7 +9,7 @@ if (layer !== "layer-" + number) throw Error("Invalid Layer schema version");
 
 export function next(version, target, major = false) {
   const [x, y, z] = version.split(".").map(Number);
-  if (!/^\d+\.\d+\.\d+$/.test(version) || target < y) throw Error("Invalid version or Layer downgrade");
+  if (!/^\d+\.\d+\.\d+$/.test(version) || (target < y && !major)) throw Error("Invalid version or Layer downgrade");
   return [x + Number(major), target, major || target !== y ? 0 : z + 1].join(".");
 }
 

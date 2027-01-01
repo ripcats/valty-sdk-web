@@ -10,12 +10,12 @@ import { methods, type Requests, type Responses } from "./methods.js";
 import {
   type Update,
   type AuthSession,
-  type AuthVerifyResult,
+  type AuthVerifyCodeResult,
   type SessionsRevokeRequest,
   type SessionsRevokeAllRequest,
   SessionResumeResult,
   type SessionResumeRequest,
-} from "./layer-20.js";
+} from "./layer-1.js";
 import { Events, type ValtyEvents } from "./events.js";
 import { type Method, type Input, normalize } from "./normalize.js";
 import {
@@ -449,7 +449,7 @@ export class ValtyClient {
             this.events.emit("sessions.revoked", undefined);
         }
       } else if (method === "auth.signUp" || method === "auth.verifyCode") {
-        const verified = result as AuthVerifyResult;
+        const verified = result as AuthVerifyCodeResult;
         const session =
           method === "auth.signUp"
             ? (result as AuthSession)

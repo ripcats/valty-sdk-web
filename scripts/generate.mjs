@@ -31,7 +31,7 @@ const fingerprint = createHash("sha256")
 const header =
   "// Generated from " +
   layer +
-  ".typ by scripts/generate.mjs\n// SHA256 " +
+  ".typ (generated bindings)\n// SHA256 " +
   fingerprint +
   "\n";
 const type = (t) => (t === "Empty" ? "undefined" : "L." + t);
