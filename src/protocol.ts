@@ -100,6 +100,7 @@ export function decodePayload<M extends keyof Payloads>(method: M, data: Uint8Ar
     case "auth.loginAccepted":
     case "auth.signUp": value = session(value); break;
     case "session.resume": value = L.SessionResumeResult[value as keyof typeof L.SessionResumeResult]; break;
+    case "storage.getFile":
     case "system.ping": value.data = new Uint8Array(value.data); break;
   }
   return value;
