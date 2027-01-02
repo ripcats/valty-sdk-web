@@ -2,7 +2,7 @@
 
 [English](https://www.npmjs.com/package/@valty-sdk/web) · **Русский**
 
-`@valty-sdk/web` · **3.1.0** · Layer 1 · TypeScript · WebAssembly
+`@valty-sdk/web` · **3.2.0** · Layer 2 · TypeScript · WebAssembly
 
 Браузерный клиент Valty с отдельным соединением для каждого аккаунта. SDK устанавливает защищённое соединение, отправляет запросы, восстанавливает вход и применяет обновления по порядку. Все 22 RPC типизированы. Пакет не требует дополнительных библиотек во время работы.
 
@@ -12,7 +12,7 @@
 ## Быстрый старт
 
 ```sh
-npm install --save-exact @valty-sdk/web@3.1.0
+npm install --save-exact @valty-sdk/web@3.2.0
 ```
 
 Нужен браузер с поддержкой ES-модулей, WebAssembly и WebSocket. Открывайте приложение по **HTTPS**. Передайте числовой ID и хэш Base64URL, выданные вашему приложению. В поле version укажите версию своего клиента.
@@ -263,7 +263,7 @@ const wasm = {
 ```
 
 
-## Профиль в Layer 1
+## Профиль в Layer 2
 
 Поле `kind` различает Service (0) и User (1). Поле `status` принимает Available, Frozen или Deleted. Показывайте галочку при `user.verified === true`. У Deleted отображается Deleted account без фамилии, номера и меток.
 
@@ -283,4 +283,19 @@ npm test
 npm pack
 ```
 
-Тесты проверяют публичные типы, валидацию, хранение, порядок обновлений и загрузку WASM. Чтобы обновить каталог RPC по схеме `schemas/layer-1.typ`, установите Typikon CLI и выполните `npm run generate`. При изменении бинарной схемы потребуется соответствующий WASM-кодек.
+Тесты проверяют публичные типы, валидацию, хранение, порядок обновлений и загрузку WASM. Чтобы обновить каталог RPC по схеме `schemas/layer-2.typ`, установите Typikon CLI и выполните `npm run generate`. При изменении бинарной схемы потребуется соответствующий WASM-кодек.
+
+### Файлы
+
+После входа можно загрузить Blob и скачать его из другой сессии того же аккаунта.
+
+```ts
+const config = await client.storage.getConfig();
+const file = await client.storage.upload(blob, {
+  onUpload: upload => saveHandle(upload.upload_handle),
+  onProgress: fraction => console.log(fraction),
+});
+const copy = await client.storage.download(file);
+```
+
+Для продолжения в той же сессии передайте исходный Blob и параметр `{ resume: upload_handle }`. После потери ответа на завершение повторите `completeUpload({ upload_handle })`. Для отмены используйте `cancelUpload({ upload_handle })`. AbortSignal прерывает планирование новых частей. Низкоуровневый метод `getFile` принимает file_id, access_handle, offset (bigint) и limit, возвращает объект с полем data.

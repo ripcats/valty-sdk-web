@@ -1,4 +1,4 @@
-#[version(1)]
+#[version(2)]
 
 // Common
 
@@ -17,7 +17,15 @@ enum ErrorCode {
     SessionTooFresh = 11,
     Forbidden = 12,
     CodeInvalid = 13,
-    CodeHandleInvalid = 14
+    CodeHandleInvalid = 14,
+    FileTooLarge = 15,
+    FileHandleInvalid = 16,
+    UploadHandleInvalid = 17,
+    UploadPartConflict = 18,
+    UploadIncomplete = 19,
+    UploadLimitReached = 20,
+    StorageQuotaExceeded = 21,
+    StorageUnavailable = 22
 }
 
 // System
@@ -233,6 +241,72 @@ enum SessionResumeResult {
     SessionNotFound = 2
 }
 
+// Storage
+
+#[cid(c9d8d37ab6ed5fcd)]
+struct File {
+    file_id: bytes[16],
+    access_handle: bytes[32],
+    size: u64
+}
+
+#[cid(51098830dd289961)]
+struct Upload {
+    upload_handle: bytes[32],
+    part_size: u32,
+    expires_at: u64,
+    uploaded_parts: Vec<u32>
+}
+
+#[cid(6ff53c060be2c164)]
+struct StorageGetConfigResponse {
+    max_file_size: u64,
+    part_size: u32,
+    max_download_size: u32,
+    max_uploads: u32,
+    max_parallel_parts: u32
+}
+
+#[cid(cbdd83c81e6bb8b5)]
+struct StorageCreateUploadRequest {
+    size: u64
+}
+
+#[cid(231f09e58cd37234)]
+struct StorageGetUploadRequest {
+    upload_handle: bytes[32]
+}
+
+#[cid(14064b00703adca4)]
+struct StorageUploadPartRequest {
+    upload_handle: bytes[32],
+    part: u32,
+    data: Vec<u8>
+}
+
+#[cid(cddedffdb8855365)]
+struct StorageCompleteUploadRequest {
+    upload_handle: bytes[32]
+}
+
+#[cid(bb84a830ec89577b)]
+struct StorageCancelUploadRequest {
+    upload_handle: bytes[32]
+}
+
+#[cid(9bc7159d208f9172)]
+struct StorageGetFileRequest {
+    file_id: bytes[16],
+    access_handle: bytes[32],
+    offset: u64,
+    limit: u32
+}
+
+#[cid(21668ad407644537)]
+struct StorageGetFileResponse {
+    data: Vec<u8>
+}
+
 // Sync
 
 #[cid(cf014f1456f9da22)]
@@ -295,6 +369,14 @@ functions {
     sessions.list: Empty -> SessionsListResponse;
     sessions.revoke: SessionsRevokeRequest -> Empty;
     sessions.revokeAll: SessionsRevokeAllRequest -> Empty;
+
+    storage.getConfig: Empty -> StorageGetConfigResponse;
+    storage.createUpload: StorageCreateUploadRequest -> Upload;
+    storage.getUpload: StorageGetUploadRequest -> Upload;
+    storage.uploadPart: StorageUploadPartRequest -> Empty;
+    storage.completeUpload: StorageCompleteUploadRequest -> File;
+    storage.cancelUpload: StorageCancelUploadRequest -> Empty;
+    storage.getFile: StorageGetFileRequest -> StorageGetFileResponse;
 
     sync.getState: Empty -> SyncState;
     sync.getDifference: SyncGetDifferenceRequest -> SyncDifference

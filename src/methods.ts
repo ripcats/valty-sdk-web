@@ -1,6 +1,6 @@
-// Generated from layer-1.typ (generated bindings)
-// SHA256 8bf7200afb8ba0f2d7f8ba1444c052057645d5ca2bb81215149435c7e501ceaa
-import type * as L from "./layer-1.js";
+// Generated from layer-2.typ (generated bindings)
+// SHA256 93ef9787160eb14d2745c5351221f4bce24e11b4a963f9b0d2d748e9ad74901c
+import type * as L from "./layer-2.js";
 export type Requests = {
   "system.ping": L.SystemPingRequest;
   "auth.sendCode": L.AuthSendCodeRequest;
@@ -22,6 +22,13 @@ export type Requests = {
   "sessions.list": undefined;
   "sessions.revoke": L.SessionsRevokeRequest;
   "sessions.revokeAll": L.SessionsRevokeAllRequest;
+  "storage.getConfig": undefined;
+  "storage.createUpload": L.StorageCreateUploadRequest;
+  "storage.getUpload": L.StorageGetUploadRequest;
+  "storage.uploadPart": L.StorageUploadPartRequest;
+  "storage.completeUpload": L.StorageCompleteUploadRequest;
+  "storage.cancelUpload": L.StorageCancelUploadRequest;
+  "storage.getFile": L.StorageGetFileRequest;
   "sync.getState": undefined;
   "sync.getDifference": L.SyncGetDifferenceRequest;
 };
@@ -46,6 +53,13 @@ export type Responses = {
   "sessions.list": L.SessionsListResponse;
   "sessions.revoke": undefined;
   "sessions.revokeAll": undefined;
+  "storage.getConfig": L.StorageGetConfigResponse;
+  "storage.createUpload": L.Upload;
+  "storage.getUpload": L.Upload;
+  "storage.uploadPart": undefined;
+  "storage.completeUpload": L.File;
+  "storage.cancelUpload": undefined;
+  "storage.getFile": L.StorageGetFileResponse;
   "sync.getState": L.SyncState;
   "sync.getDifference": L.SyncDifference;
 };
@@ -70,6 +84,13 @@ export const methods = [
   "sessions.list",
   "sessions.revoke",
   "sessions.revokeAll",
+  "storage.getConfig",
+  "storage.createUpload",
+  "storage.getUpload",
+  "storage.uploadPart",
+  "storage.completeUpload",
+  "storage.cancelUpload",
+  "storage.getFile",
   "sync.getState",
   "sync.getDifference",
 ] as const;

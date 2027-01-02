@@ -1,3 +1,4 @@
+import { transfers } from "./files.js";
 import { loginURL, parseLoginURL, type LoginWithQROptions } from "./qr.js";
 import {
   ValtyWebSocketClient,
@@ -15,7 +16,7 @@ import {
   type SessionsRevokeAllRequest,
   SessionResumeResult,
   type SessionResumeRequest,
-} from "./layer-1.js";
+} from "./layer-2.js";
 import { Events, type ValtyEvents } from "./events.js";
 import { type Method, type Input, normalize } from "./normalize.js";
 import {
@@ -78,6 +79,7 @@ type API = {
   };
 };
 export interface ValtyClient extends API {
+  readonly storage: API["storage"] & ReturnType<typeof transfers>;
   readonly auth: API["auth"] & {
     loginWithQR(options: LoginWithQROptions): Promise<AuthSession>;
     previewQR(url: string): Promise<Responses["auth.previewLoginHandle"]>;
@@ -173,6 +175,7 @@ export class ValtyClient {
       const groups = this as unknown as Record<string, Record<string, unknown>>;
       (groups[group] ??= {})[name] = (arg?: unknown) => this.call(method, arg);
     }
+    Object.assign(this.storage, transfers(this));
     Object.assign(this.auth, {
       loginWithQR: (options: LoginWithQROptions) => this.loginWithQR(options),
       previewQR: async (url: string) =>

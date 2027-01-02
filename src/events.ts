@@ -1,4 +1,4 @@
-import type { AuthSession, User, Update, Event } from "./layer-1.js";
+import type { AuthSession, User, Update, Event } from "./layer-2.js";
 import type { ValtyError } from "./errors.js";
 export type ValtyEvents = {
   connected: undefined;

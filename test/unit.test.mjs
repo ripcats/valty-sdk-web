@@ -347,3 +347,22 @@ test("The active Layer exposes distinct SMS verification errors", async () => {
   assert.equal(ErrorCode[14], "CodeHandleInvalid");
   assert.equal(ErrorCode[7], "CodeExpired");
 });
+
+test("upload resumes missing parts and download assembles partial reads", async () => {
+  const { transfers } = await import("../dist/files.js");
+  const source = new Blob(["abcdefg"]);
+  const seen = [];
+  const handle = new Uint8Array(32);
+  const api = transfers({ storage: {
+    getConfig: async () => ({ max_file_size: 10n, max_parallel_parts: 2, max_download_size: 3 }),
+    getUpload: async () => ({ upload_handle: handle, uploaded_parts: [1], part_size: 2 }),
+    uploadPart: async ({part}) => seen.push(part),
+    completeUpload: async () => ({ size: 7n }),
+    getFile: async ({offset, limit}) => ({
+      data: new Uint8Array(await source.slice(Number(offset), Number(offset)+limit).arrayBuffer()),
+    }),
+  }});
+  const file = await api.upload(source, { resume: handle });
+  assert.deepEqual(seen.sort(), [0,2,3]);
+  assert.equal(await (await api.download(file)).text(), "abcdefg");
+});

@@ -1,5 +1,5 @@
-// Generated from layer-1.typ (generated bindings)
-// SHA256 8bf7200afb8ba0f2d7f8ba1444c052057645d5ca2bb81215149435c7e501ceaa
+// Generated from layer-2.typ (generated bindings)
+// SHA256 93ef9787160eb14d2745c5351221f4bce24e11b4a963f9b0d2d748e9ad74901c
 export enum ErrorCode {
   Unknown = 0,
   BadRequest = 1,
@@ -16,6 +16,14 @@ export enum ErrorCode {
   Forbidden = 12,
   CodeInvalid = 13,
   CodeHandleInvalid = 14,
+  FileTooLarge = 15,
+  FileHandleInvalid = 16,
+  UploadHandleInvalid = 17,
+  UploadPartConflict = 18,
+  UploadIncomplete = 19,
+  UploadLimitReached = 20,
+  StorageQuotaExceeded = 21,
+  StorageUnavailable = 22,
 }
 
 export interface SystemPingRequest {
@@ -188,6 +196,60 @@ export interface SessionResumeRequest {
 export enum SessionResumeResult {
   Resumed = 1,
   SessionNotFound = 2,
+}
+
+export interface File {
+  file_id: Uint8Array;
+  access_handle: Uint8Array;
+  size: bigint;
+}
+
+export interface Upload {
+  upload_handle: Uint8Array;
+  part_size: number;
+  expires_at: bigint;
+  uploaded_parts: Array<number>;
+}
+
+export interface StorageGetConfigResponse {
+  max_file_size: bigint;
+  part_size: number;
+  max_download_size: number;
+  max_uploads: number;
+  max_parallel_parts: number;
+}
+
+export interface StorageCreateUploadRequest {
+  size: bigint;
+}
+
+export interface StorageGetUploadRequest {
+  upload_handle: Uint8Array;
+}
+
+export interface StorageUploadPartRequest {
+  upload_handle: Uint8Array;
+  part: number;
+  data: Uint8Array;
+}
+
+export interface StorageCompleteUploadRequest {
+  upload_handle: Uint8Array;
+}
+
+export interface StorageCancelUploadRequest {
+  upload_handle: Uint8Array;
+}
+
+export interface StorageGetFileRequest {
+  file_id: Uint8Array;
+  access_handle: Uint8Array;
+  offset: bigint;
+  limit: number;
+}
+
+export interface StorageGetFileResponse {
+  data: Uint8Array;
 }
 
 export interface SyncState {
