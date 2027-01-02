@@ -2,7 +2,7 @@
 
 **English** · [Русский](https://github.com/ripcats/valty-sdk-web/blob/main/README.ru.md)
 
-`@valty-sdk/web` · **3.2.0** · Layer 2 · TypeScript · WebAssembly
+`@valty-sdk/web` · **3.3.0** · Layer 3 · TypeScript · WebAssembly
 
 Build a browser client for Valty with a single connection per account. The SDK handles the encrypted handshake, request routing, session recovery and ordered updates. All 22 RPCs are typed. The package has no runtime dependencies.
 
@@ -12,7 +12,7 @@ Build a browser client for Valty with a single connection per account. The SDK h
 ## Quick start
 
 ```sh
-npm install --save-exact @valty-sdk/web@3.2.0
+npm install --save-exact @valty-sdk/web@3.3.0
 ```
 
 Use a browser with ES modules, WebAssembly and WebSocket. Serve your app over **HTTPS**. Supply the numeric ID and Base64URL hash assigned to your application. The version belongs to your app.
@@ -263,7 +263,7 @@ const wasm = {
 ```
 
 
-## Profiles in Layer 2
+## Profiles in Layer 3
 
 Use `kind` for Service (0) or User (1) and `status` for Available, Frozen or Deleted. Show the badge when `user.verified === true`. Deleted accounts display as Deleted account without a surname, phone or badges.
 
@@ -283,7 +283,7 @@ npm test
 npm pack
 ```
 
-The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-2.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.
+The tests cover the public types, input validation, storage, ordered updates and WASM initialization. To regenerate the RPC catalog from `schemas/layer-3.typ`, install the Typikon CLI and run `npm run generate`. Changes to the binary schema require a matching WASM codec.
 
 ### Files
 
@@ -299,3 +299,18 @@ const copy = await client.storage.download(file);
 ```
 
 Resume in the same session with the original Blob and `{ resume: upload_handle }`. Retry a lost completion response with `completeUpload({ upload_handle })`. Use `cancelUpload({ upload_handle })` to discard an upload. AbortSignal stops scheduling new parts. Low-level `getFile` accepts file_id, access_handle, offset (bigint) and limit and returns an object containing data.
+
+## Profile photo
+
+Upload a still JPEG, PNG or WebP up to 10 MiB. The server crops a centered square and returns a 640×640 WebP. Access is temporary and viewer-specific. On FileHandleInvalid, fetch the profile again. After deletion the avatar field is absent.
+
+```ts
+const source = await client.storage.upload(photo);
+const avatar = await client.user.setAvatar({ file_id: source.file_id });
+const bytes = await client.storage.download(avatar);
+const webp = new Blob([bytes], { type: "image/webp" });
+```
+
+```ts
+await client.user.deleteAvatar();
+```

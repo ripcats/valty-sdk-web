@@ -246,18 +246,18 @@ test("Rust User payloads preserve Scam=0, Fake and the service badge", async () 
   assert.equal(AccountKind.Service, 0);
   assert.equal(AccountKind.User, 1);
   assert.equal(AccountKind[2], undefined);
-  // Synthetic Layer 1 profiles for decoding tests.
+  // Synthetic Layer 3 profiles for decoding tests.
   const fixtures = [
     [
-      "5bb44d2e62b4362c07000000010000000000000000000000000000000001000000000000000005416c6963650000",
+      "e184b9ddef8f836f07000000010000000000000000000000000000000001000000000000000005416c696365000000",
       AccountWarning.Scam,
     ],
     [
-      "5bb44d2e62b4362c07000000010000000000000000000000000000000001010000000000000005416c6963650000",
+      "e184b9ddef8f836f07000000010000000000000000000000000000000001010000000000000005416c696365000000",
       AccountWarning.Fake,
     ],
     [
-      "5bb44d2e62b4362c070000000000000000000000000000000000000001010005416c6963650000",
+      "e184b9ddef8f836f070000000000000000000000000000000000000001010005416c696365000000",
       undefined,
     ],
   ];
@@ -365,4 +365,11 @@ test("upload resumes missing parts and download assembles partial reads", async 
   const file = await api.upload(source, { resume: handle });
   assert.deepEqual(seen.sort(), [0,2,3]);
   assert.equal(await (await api.download(file)).text(), "abcdefg");
+});
+
+test("avatar bytes and size survive a session checkpoint", async () => {
+  const vault = new Vault(new MemoryStorage(), "avatar");
+  const avatar = { file_id: new Uint8Array(16).fill(3), access_handle: new Uint8Array(32).fill(4), size: 100n };
+  await vault.save({ session, snapshot: { revision: 15n, user: { ...user, avatar } } });
+  assert.deepEqual((await vault.load()).snapshot.user.avatar, avatar);
 });

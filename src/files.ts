@@ -1,4 +1,4 @@
-import type { File as RemoteFile, Upload } from "./layer-2.js";
+import type { File as RemoteFile, Upload } from "./layer-3.js";
 import type { ValtyClient } from "./client.js";
 
 export interface TransferOptions {

@@ -1,4 +1,4 @@
-import type { AuthSession, User } from "./layer-2.js";
+import type { AuthSession, User } from "./layer-3.js";
 import { ValtyStorageError } from "./errors.js";
 
 /** A key contains a single, complete session checkpoint. */
@@ -104,8 +104,8 @@ function decode(raw: string): Checkpoint {
     typeof revision !== "string" ||
     !/^\d{1,20}$/.test(revision) ||
     BigInt(revision) > 0xffffffffffffffffn ||
-    // Account kind codes changed. Refresh only the cached profile.
-    profileFormat !== 2 ||
+    // Refresh old profiles without dropping the session.
+    profileFormat !== 3 ||
     user?.user_id !== userId ||
     ![0, 1].includes(user.kind) ||
     ![0, 1, 2].includes(user.status) ||
@@ -114,6 +114,16 @@ function decode(raw: string): Checkpoint {
     typeof user.first_name !== "string"
   )
     return { session };
+  if (user.avatar !== undefined) {
+    try {
+      const { file_id, access_handle, size } = user.avatar;
+      if (typeof size !== "string" || !/^[1-9]\d{0,19}$/.test(size) || BigInt(size) > 0xffffffffffffffffn)
+        return { session };
+      user.avatar = { file_id: bytes(file_id, 16), access_handle: bytes(access_handle, 32), size: BigInt(size) };
+    } catch {
+      return { session };
+    }
+  }
   return { session, snapshot: { revision: BigInt(revision), user } };
 }
 // Exact v1 storage prefix. This string is never used for handshake verification.
@@ -174,13 +184,17 @@ export class Vault {
     });
   }
   save({ session, snapshot }: Checkpoint) {
+    const avatar = snapshot?.user.avatar;
     const value = JSON.stringify({
       id: [...session.session_id],
       userId: session.user_id,
       sealed: [...session.sealed_session],
       revision: snapshot?.revision.toString(),
-      user: snapshot?.user,
-      profileFormat: 2,
+      user: avatar ? {
+        ...snapshot?.user,
+        avatar: { file_id: [...avatar.file_id], access_handle: [...avatar.access_handle], size: avatar.size.toString() },
+      } : snapshot?.user,
+      profileFormat: 3,
     });
     return this.enqueue(() => this.store.set(this.key, value));
   }

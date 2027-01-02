@@ -1,6 +1,6 @@
-// Generated from layer-2.typ (generated bindings)
-// SHA256 93ef9787160eb14d2745c5351221f4bce24e11b4a963f9b0d2d748e9ad74901c
-import type * as L from "./layer-2.js";
+// Generated from layer-3.typ (generated bindings)
+// SHA256 965fd57373af81ee9cbe1a9d3ac2e48c46be5f33ff2b345b522b7e245938b1b0
+import type * as L from "./layer-3.js";
 export type Requests = {
   "system.ping": L.SystemPingRequest;
   "auth.sendCode": L.AuthSendCodeRequest;
@@ -13,6 +13,8 @@ export type Requests = {
   "session.resume": L.SessionResumeRequest;
   "user.getMe": undefined;
   "user.updateMe": L.UserUpdateMeRequest;
+  "user.setAvatar": L.UserSetAvatarRequest;
+  "user.deleteAvatar": undefined;
   "user.get": L.UserGetRequest;
   "user.resolvePhone": L.UserResolvePhoneRequest;
   "account.getPrivacy": undefined;
@@ -44,6 +46,8 @@ export type Responses = {
   "session.resume": L.SessionResumeResult;
   "user.getMe": L.User;
   "user.updateMe": L.User;
+  "user.setAvatar": L.File;
+  "user.deleteAvatar": undefined;
   "user.get": L.User;
   "user.resolvePhone": L.User;
   "account.getPrivacy": L.PrivacySettings;
@@ -75,6 +79,8 @@ export const methods = [
   "session.resume",
   "user.getMe",
   "user.updateMe",
+  "user.setAvatar",
+  "user.deleteAvatar",
   "user.get",
   "user.resolvePhone",
   "account.getPrivacy",

@@ -1,4 +1,4 @@
-#[version(2)]
+#[version(3)]
 
 // Common
 
@@ -59,7 +59,7 @@ enum AccountWarning {
     Fake = 1
 }
 
-#[cid(5bb44d2e62b4362c)]
+#[cid(e184b9ddef8f836f)]
 struct User {
     user_id: u32,
     kind: AccountKind,
@@ -68,7 +68,8 @@ struct User {
     warning: Optional<AccountWarning>,
     first_name: String,
     last_name: Optional<String>,
-    phone: Optional<String>
+    phone: Optional<String>,
+    avatar: Optional<File>
 }
 
 #[cid(621171aeb72177c0)]
@@ -80,6 +81,11 @@ struct UserGetRequest {
 struct UserUpdateMeRequest {
     first_name: String,
     last_name: Optional<String>
+}
+
+#[cid(cd843fa717d33c4f)]
+struct UserSetAvatarRequest {
+    file_id: bytes[16]
 }
 
 #[cid(1567086af76e495d)]
@@ -358,6 +364,8 @@ functions {
 
     user.getMe: Empty -> User;
     user.updateMe: UserUpdateMeRequest -> User;
+    user.setAvatar: UserSetAvatarRequest -> File;
+    user.deleteAvatar: Empty -> Empty;
     user.get: UserGetRequest -> User;
     user.resolvePhone: UserResolvePhoneRequest -> User;
 

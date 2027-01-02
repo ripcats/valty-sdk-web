@@ -1,5 +1,5 @@
-// Generated from layer-2.typ (generated bindings)
-// SHA256 93ef9787160eb14d2745c5351221f4bce24e11b4a963f9b0d2d748e9ad74901c
+// Generated from layer-3.typ (generated bindings)
+// SHA256 965fd57373af81ee9cbe1a9d3ac2e48c46be5f33ff2b345b522b7e245938b1b0
 export enum ErrorCode {
   Unknown = 0,
   BadRequest = 1,
@@ -60,6 +60,7 @@ export interface User {
   first_name: string;
   last_name?: string | undefined;
   phone?: string | undefined;
+  avatar?: File | undefined;
 }
 
 export interface UserGetRequest {
@@ -69,6 +70,10 @@ export interface UserGetRequest {
 export interface UserUpdateMeRequest {
   first_name: string;
   last_name?: string | undefined;
+}
+
+export interface UserSetAvatarRequest {
+  file_id: Uint8Array;
 }
 
 export interface UserResolvePhoneRequest {
